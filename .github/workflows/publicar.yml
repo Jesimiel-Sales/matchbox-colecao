@@ -1,0 +1,57 @@
+# Publica o app no Apps Script sempre que algo em src/ entra na main.
+# Pull requests só passam pela conferência de sintaxe.
+name: Conferir e publicar
+
+on:
+  pull_request:
+    paths: ['src/**', 'tools/**', '.github/workflows/**']
+  push:
+    branches: [main]
+    paths: ['src/**']
+  workflow_dispatch:
+
+concurrency:
+  group: publicar-apps-script
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/check.mjs
+
+  publicar:
+    needs: conferir
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Instalar clasp
+        run: npm install -g @google/clasp@2.4.2
+      - name: Credencial do Google (segredo CLASPRC_JSON)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::Falta o segredo CLASPRC_JSON (ver docs/PUBLICACAO.md)."; exit 1
+          fi
+          if [ -z "$DEPLOYMENT_ID" ]; then
+            echo "::error::Falta o segredo DEPLOYMENT_ID (ver docs/PUBLICACAO.md)."; exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+      - name: Enviar o código
+        run: clasp push -f
+      - name: Nova versão na implantação principal
+        run: |
+          DESC="$(git log -1 --format='%h %s' | cut -c1-90)"
+          clasp deploy -i "$DEPLOYMENT_ID" -d "$DESC"
+      - name: Limpar credencial
+        if: always()
+        run: rm -f ~/.clasprc.json
