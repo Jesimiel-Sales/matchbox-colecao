@@ -219,6 +219,31 @@ details ol{margin:8px 0 0;padding-left:20px;line-height:1.5;font-size:15px}
 .vistas button.on{color:var(--azul);border-top-color:var(--azul)}
 .vistas select,.vistas input{flex:0 0 auto;margin:4px 0 0 6px;border:1px solid var(--linha);border-radius:6px;background:#fff;color:var(--azul);font:inherit;font-size:14px;padding:4px 6px}
 .vistas input{width:76px}
+/* Conquistas */
+.conquistas-atalho,.conquistas-voltar,.conquista-aviso .btn,.parabens-card .btn{min-width:48px;min-height:48px;touch-action:manipulation}
+.conquistas-atalho{display:block;width:100%;margin-top:8px;border:1px solid var(--azul);border-radius:8px;background:var(--amarelo);color:var(--azul);font:700 16px var(--texto);cursor:pointer}
+.conquistas-atalho[hidden]{display:none}
+.conquistas-atalho:hover{background:var(--amarelo-claro)}
+.conquistas-atalho:focus-visible,#pConquistas button:focus-visible,.conquista-aviso button:focus-visible,.parabens-card button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#pConquistas{overscroll-behavior:contain}
+#pConquistas:not(.aberto){visibility:hidden}
+#conquistasLista{max-width:640px;margin:auto}
+#conquistasLista h3{font:20px var(--slab);color:var(--azul);text-wrap:balance}
+#conquistasLista ul{list-style:none;padding:0}
+.conquista-item{padding:12px 14px;margin-bottom:8px;border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:6px;background:#fff;overflow-wrap:anywhere}
+.conquista-item.feita{background:var(--amarelo-claro);border-left-color:var(--vermelho)}
+.conquista-item h4{font:600 20px var(--cond);color:var(--azul);margin:0;text-wrap:balance}
+.conquista-item p{margin:4px 0}
+.conquista-item progress{display:block;width:100%;height:14px;accent-color:var(--azul)}
+.conquista-progresso{font-weight:700;font-variant-numeric:tabular-nums}
+dialog.parabens{border:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;overscroll-behavior:contain}
+dialog.parabens:not([open]){display:none}
+.parabens.conquista-aviso .parabens-card{max-width:320px;animation:none}
+.parabens.conquista-aviso .parabens-card::after{animation:none;display:none}
+@media(prefers-reduced-motion:reduce){
+  #pConquistas{transition:none}
+  dialog.parabens,dialog.parabens *,dialog.parabens .parabens-card::after{animation:none}
+}
 .parabens{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px;animation:pbFade .3s}
 .parabens-card{background:var(--amarelo);border:4px solid var(--azul);border-radius:14px;max-width:360px;width:100%;text-align:center;padding:0 18px 18px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:pbPop .45s cubic-bezier(.2,1.4,.4,1)}
 .parabens-faixa{background:var(--azul);color:var(--amarelo);font-family:var(--cond);letter-spacing:.08em;margin:0 -18px 10px;padding:8px;border-radius:9px 9px 0 0}
@@ -482,6 +507,7 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
     </div>
     <div class="bio"><b>Marco Geus</b><span id="bioSerie">Coleção Matchbox · Lesney 1-75</span><span id="bioValor"></span></div>
     <button class="status-seg" id="statusSeg">Verificando segurança dos dados…</button>
+    <button class="conquistas-atalho" id="conquistasAtalho" aria-live="polite" type="button" hidden></button>
     <div class="highlights" id="filtros"></div>
   </section>
 
@@ -522,6 +548,11 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
     <div class="conteudo" id="prConteudo"></div>
   </section>
 
+  <section class="painel" id="pConquistas" aria-labelledby="conquistasTitulo" aria-hidden="true" inert>
+    <div class="painel-topo"><button class="btn-ico conquistas-voltar" id="conquistasVoltar" type="button">Voltar</button><h2 id="conquistasTitulo">Conquistas</h2></div>
+    <div class="conteudo" id="conquistasLista"></div>
+  </section>
+
   <section class="painel" id="pComparar" aria-hidden="true">
     <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2 id="cTitulo">Comparar</h2></div>
     <div class="conteudo" id="cConteudo"></div>
@@ -553,7 +584,7 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
   </section>
 
   <div class="menu" id="menu"><nav id="menuNav"></nav></div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
   <input type="file" id="arquivoFoto" accept="image/*" capture="environment" hidden>
   <input type="file" id="arquivoGaleria" accept="image/*" multiple hidden>
   <input type="file" id="arquivoBusca" accept="image/*" hidden>
@@ -867,6 +898,7 @@ function renderPerfil() {
   $('#bioSerie').textContent = 'Coleção Matchbox · ' + (S.aba === 'Lesney' ? 'Lesney 1-75 (rodas regulares)' : 'Superfast 1-75');
   $('#bioValor').textContent = todos.filter(precisaVar).length + ' sem foto da variação · valores no menu';
   renderFiltros();
+  atualizarConquistas();
 }
 function renderLista() {
   let arr = filtrados(); const lista = $('#lista');
@@ -1399,7 +1431,7 @@ function salvarEditor() {
   }
   p.then(() => {
     toast('Foto salva na coleção'); E.enviando = false; S.selFoto = 0;
-    celebrarSeCompleto(c.aba);
+    atualizarConquistas(c.aba);
     if (S.atual === it) renderDetalhe(); renderLista(); proximoEditor();
   }).catch(err => { E.enviando = false; toast('Falha ao enviar a foto: ' + err.message, true); });
 }
@@ -1836,6 +1868,7 @@ function abrirMenu() {
     '<button data-m="lixeira">Lixeira (itens excluídos)</button>' +
     '<button data-m="procura">Lista de procura (feira)</button>' +
     '<button data-m="valores">Valores da coleção</button>' +
+    '<button data-m="conquistas">Conquistas</button>' +
     '<button data-m="gerar">Gerar planilha da coleção (cópia para enviar ou abrir no Excel)</button>' +
     '<button data-m="fundo">Padronizar fundo branco das fotos (50 por vez)</button>' +
     '<button data-m="realce">Realçar fotos nas miniaturas: ' + (S.realce ? 'ligado' : 'desligado') + '</button>' +
@@ -1859,6 +1892,7 @@ $('#menu').addEventListener('click', e => {
   }
   if (b.dataset.m === 'gerar') { $('#menu').classList.remove('aberto'); gerarPlanilhaApp(); return; }
   if (b.dataset.m === 'fundo') { $('#menu').classList.remove('aberto'); padronizarFundos(50); return; }
+  if (b.dataset.m === 'conquistas') { $('#menu').classList.remove('aberto'); abrirConquistas($('#btnMenu')); return; }
   if (b.dataset.m === 'valores') { $('#menu').classList.remove('aberto'); abrirValores(); return; }
   if (b.dataset.m === 'procura') { $('#menu').classList.remove('aberto'); abrirProcura(); }
   if (b.dataset.m === 'instalar') { $('#menu').classList.remove('aberto'); abrirInstalar(); }
@@ -2100,16 +2134,176 @@ async function padronizarFundos(max, semPerguntar) {
 }
 try { google.script.url.getLocation(l => { const n = parseInt(l && l.parameter && l.parameter.fundo, 10); if (n > 0) setTimeout(() => padronizarFundos(Math.min(n, 50), true), 6000); }); } catch (e) { /* fora do Apps Script */ }
 
+/* ---------- conquistas calculadas com os dados já carregados */
+function progresso(atual, meta) { return { feito: meta > 0 && atual >= meta, atual, meta }; }
+const CONQUISTAS = [
+  ...[100, 500, 1000, 2000].map(meta => ({
+    id: 'foto' + meta, titulo: fmtNum(meta) + ' fotos na coleção',
+    descricao: 'Salve ' + fmtNum(meta) + ' fotos suas nas duas séries.',
+    medir: d => progresso(d.fotos, meta)
+  })),
+  { id: 'superfast-completa', aba: 'Superfast', titulo: 'Superfast completa', descricao: 'Fotografe todas as miniaturas Superfast.',
+    medir: d => progresso(d.fotografados.Superfast.length, d.itens.Superfast.length) },
+  { id: 'lesney-completa', aba: 'Lesney', titulo: 'Lesney completa', descricao: 'Fotografe todas as miniaturas Lesney.',
+    medir: d => progresso(d.fotografados.Lesney.length, d.itens.Lesney.length) },
+  { id: 'lesney-primeira', titulo: 'Primeira foto Lesney', descricao: 'Salve uma foto sua de uma miniatura Lesney.',
+    medir: d => progresso(Math.min(1, d.fotografados.Lesney.length), 1) },
+  { id: 'brasil50', titulo: '50 miniaturas do Brasil', descricao: 'Fotografe 50 miniaturas de procedência Brasil.',
+    medir: d => progresso(d.brasil, 50) },
+  { id: 'brasil-todas', titulo: 'Brasil completo', descricao: 'Fotografe todas as miniaturas de procedência Brasil.',
+    medir: d => progresso(d.brasil, d.totalBrasil) },
+  { id: 'mundo5', titulo: 'Cinco procedências', descricao: 'Fotografe miniaturas de cinco procedências diferentes.',
+    medir: d => progresso(d.procedencias.size, 5) },
+  { id: 'anos-superfast', titulo: 'Superfast de 1969 a 1982', descricao: 'Fotografe pelo menos uma Superfast de cada ano, de 1969 a 1982.',
+    medir: d => progresso(d.anos.size, 14) },
+  { id: 'variacoes10', titulo: 'Dez modelos com variações', descricao: 'Reúna pelo menos cinco exemplares de cada um de dez modelos.',
+    medir: d => progresso(d.modelos, 10) }
+];
+function medirConquistas() {
+  const itens = { Lesney: S.items.Lesney || [], Superfast: S.items.Superfast || [] };
+  const fotografados = { Lesney: [], Superfast: [] };
+  const procedencias = new Set(), anos = new Set();
+  let fotos = 0, brasil = 0, totalBrasil = 0, modelos = 0;
+  for (const aba of Object.keys(itens)) {
+    const exemplares = new Map();
+    for (const it of itens[aba]) {
+      const origem = norm(it.proced), ehBrasil = origem === 'brasil';
+      const quantidade = fotosMarco(it).length;
+      if (ehBrasil) totalBrasil++;
+      if (it._m) exemplares.set(it._m, (exemplares.get(it._m) || 0) + 1);
+      if (!quantidade) continue;
+      fotos += quantidade;
+      fotografados[aba].push(it);
+      if (origem) procedencias.add(origem);
+      if (ehBrasil) brasil++;
+      const ano = Number(it.ano);
+      if (aba === 'Superfast' && Number.isInteger(ano) && ano >= 1969 && ano <= 1982) anos.add(ano);
+    }
+    modelos += [...exemplares.values()].filter(total => total >= 5).length;
+  }
+  const dados = { itens, fotografados, fotos, brasil, totalBrasil, procedencias, anos, modelos };
+  return CONQUISTAS.map(c => ({ ...c, ...c.medir(dados) }));
+}
+let conquistasVistas = null, conquistasAtuais = [], origemConquistas;
+const filaConquistas = [];
+const formatarConquistas = new Intl.NumberFormat('pt-BR');
+try {
+  const ids = JSON.parse(localStorage.getItem('mbx_conquistas'));
+  if (Array.isArray(ids)) conquistasVistas = new Set(ids);
+} catch (e) { /* sem armazenamento */ }
+function guardarConquistas(ids) {
+  ids.forEach(id => conquistasVistas.add(id));
+  try { localStorage.setItem('mbx_conquistas', JSON.stringify([...conquistasVistas])); } catch (e) { /* sem armazenamento */ }
+}
+function atualizarConquistas(abaFoto) {
+  if (!S.schema) return;
+  conquistasAtuais = medirConquistas();
+  const obtidas = conquistasAtuais.filter(c => c.feito);
+  const atalho = $('#conquistasAtalho');
+  const resumo = formatarConquistas.format(obtidas.length) + ' de ' + CONQUISTAS.length + ' conquistas';
+  if (atalho.textContent !== resumo) atalho.textContent = resumo;
+  atalho.hidden = false;
+  if ($('#pConquistas').classList.contains('aberto')) renderConquistas();
+  if (!conquistasVistas) {
+    conquistasVistas = new Set();
+    guardarConquistas(obtidas.map(c => c.id));
+    for (const c of obtidas.filter(item => item.aba)) {
+      if (c.meta > tamanhoCelebrado(c.aba)) guardarCelebracao(c.aba, c.meta);
+    }
+    toast('Você já tem ' + obtidas.length + (obtidas.length === 1 ? ' conquista' : ' conquistas'));
+    return;
+  }
+  if (!abaFoto) return;
+  obtidas.filter(c => !c.aba && !conquistasVistas.has(c.id) && !filaConquistas.some(aviso => aviso.id === c.id)).forEach(c => filaConquistas.push(c));
+  const completa = obtidas.find(c => c.aba === abaFoto);
+  if (completa && !filaConquistas.some(aviso => aviso.id === completa.id)) filaConquistas.push(completa);
+  mostrarProximaConquista();
+}
+function renderConquistas() {
+  const grupos = [[true, 'Conquistadas', 'Suas conquistas aparecem aqui.'], [false, 'Em andamento', 'Você conquistou todas as metas.']];
+  $('#conquistasLista').innerHTML = grupos.map(([feito, titulo, vazio]) => {
+    const itens = conquistasAtuais.filter(c => c.feito === feito);
+    return '<h3>' + titulo + '</h3>' + (itens.length ? '<ul>' + itens.map(c =>
+      '<li class="conquista-item' + (feito ? ' feita' : '') + '"><h4 id="meta-' + c.id + '">' + esc(c.titulo) + '</h4><p>' + esc(c.descricao) + '</p>' +
+      (feito ? '' : (c.meta ? '<progress aria-labelledby="meta-' + c.id + '" value="' + c.atual + '" max="' + c.meta + '"></progress>' : '') +
+        '<p class="conquista-progresso">' + formatarConquistas.format(c.atual) + ' de ' + formatarConquistas.format(c.meta) + '</p>') + '</li>').join('') + '</ul>' : '<p>' + vazio + '</p>');
+  }).join('');
+}
+function abrirConquistas(origem) {
+  origemConquistas = origem;
+  renderConquistas();
+  $('#pConquistas').inert = false;
+  abrir('#pConquistas');
+  $('#conquistasVoltar').focus();
+}
+$('#conquistasAtalho').addEventListener('click', e => abrirConquistas(e.currentTarget));
+$('#conquistasVoltar').addEventListener('click', () => {
+  fechar('#pConquistas');
+  $('#pConquistas').inert = true;
+  (origemConquistas || $('#conquistasAtalho')).focus();
+});
+$('#pConquistas').addEventListener('keydown', e => { if (e.key === 'Escape') $('#conquistasVoltar').click(); });
+
+function abrirCartaoConquista(div, id, fechado) {
+  div.addEventListener('click', e => { if (e.target === div || e.target.closest('button')) div.close(); });
+  div.addEventListener('close', () => { div.remove(); if (fechado) fechado(); }, { once: true });
+  document.body.appendChild(div);
+  div.showModal();
+  if (id) guardarConquistas([id]);
+}
+function mostrarConquista(c, previa) {
+  const div = document.createElement('dialog');
+  div.id = 'avisoConquista';
+  div.className = 'parabens conquista-aviso';
+  div.setAttribute('aria-labelledby', 'avisoConquistaTitulo');
+  div.innerHTML = '<div class="parabens-card"><div class="parabens-faixa">Nova conquista</div>' +
+    '<h3 id="avisoConquistaTitulo">' + esc(c.titulo) + '</h3><p>' + esc(c.descricao) + '</p>' +
+    '<button class="btn prim" type="button">Fechar</button></div>';
+  abrirCartaoConquista(div, previa ? null : c.id, mostrarProximaConquista);
+}
+function mostrarProximaConquista() {
+  if (document.querySelector('dialog.parabens[open]')) return;
+  while (filaConquistas.length) {
+    const c = filaConquistas.shift();
+    if (c.aba) {
+      if (celebrarSeCompleto(c.aba, false, mostrarProximaConquista)) return;
+      guardarConquistas([c.id]);
+    } else if (!conquistasVistas.has(c.id)) {
+      mostrarConquista(c, false);
+      return;
+    }
+  }
+}
+function previaConquistas(params) {
+  if (params.conquistas === '1') abrirConquistas();
+  const c = CONQUISTAS.find(item => item.id === params.conquista);
+  if (!c || document.querySelector('dialog.parabens[open]')) return;
+  if (c.aba && celebrarSeCompleto(c.aba, true, mostrarProximaConquista)) return;
+  mostrarConquista(c, true);
+}
+
 /* ---------- card de parabéns: quando todas as miniaturas da aba têm foto do Marco (mostra uma vez por aba; volta a aparecer se a aba crescer e for completada de novo) */
-function celebrarSeCompleto(aba, previa) {
-  const itens = S.items[aba] || []; if (!itens.length || (!previa && itens.some(precisaMarco))) return;
-  const chave = 'mbx_parabens_' + aba; let visto = 0;
-  try { visto = +localStorage.getItem(chave) || 0; } catch (e) { /* sem armazenamento */ }
-  if (!previa && visto >= itens.length) return;
-  if (!previa) try { localStorage.setItem(chave, String(itens.length)); } catch (e) { /* sem armazenamento */ }
+const tamanhosCelebrados = new Map();
+function tamanhoCelebrado(aba) {
+  if (!tamanhosCelebrados.has(aba)) {
+    let tamanho = 0;
+    try { tamanho = Number(localStorage.getItem('mbx_parabens_' + aba)) || 0; } catch (e) { /* sem armazenamento */ }
+    tamanhosCelebrados.set(aba, tamanho);
+  }
+  return tamanhosCelebrados.get(aba);
+}
+function guardarCelebracao(aba, tamanho) {
+  tamanhosCelebrados.set(aba, tamanho);
+  try { localStorage.setItem('mbx_parabens_' + aba, String(tamanho)); } catch (e) { /* sem armazenamento */ }
+}
+function celebrarSeCompleto(aba, previa, fechado) {
+  const itens = S.items[aba] || [];
+  if (!itens.length || (!previa && (itens.some(precisaMarco) || tamanhoCelebrado(aba) >= itens.length))) return false;
+  if (!previa) guardarCelebracao(aba, itens.length);
   const fotos = itens.reduce((s, it) => s + fotosMarco(it).length, 0), modelos = new Set(itens.map(it => it._m || it.nome)).size;
-  const div = document.createElement('div'); div.className = 'parabens';
-  div.innerHTML = '<div class="parabens-card" role="dialog" aria-label="Parabéns">' +
+  const div = document.createElement('dialog'); div.className = 'parabens';
+  div.setAttribute('aria-label', 'Parabéns');
+  div.innerHTML = '<div class="parabens-card">' +
     '<div class="parabens-faixa">MATCHBOX · ' + esc(aba.toUpperCase()) + '</div>' +
     '<div class="parabens-estrelas"><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span></div>' +
     '<h3>Parabéns, Marco!</h3>' +
@@ -2119,8 +2313,8 @@ function celebrarSeCompleto(aba, previa) {
     '<button class="btn prim" type="button">Fechar</button></div>';
   for (let k = 0; k < 16; k++) { const s = document.createElement('span'); s.className = 'pb-brilho'; s.innerHTML = '&#10022;';
     s.style.cssText = 'left:' + (4 + Math.random() * 88) + '%;top:' + (6 + Math.random() * 84) + '%;animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;font-size:' + Math.round(12 + Math.random() * 14) + 'px'; div.appendChild(s); }
-  div.addEventListener('click', e => { if (e.target === div || e.target.closest('button')) div.remove(); });
-  document.body.appendChild(div);
+  abrirCartaoConquista(div, previa ? null : norm(aba) + '-completa', fechado);
+  return true;
 }
 /* prévia do card: link do app com ?parabens=Lesney (ou Superfast) */
 try { google.script.url.getLocation(l => { const a = l && l.parameter && l.parameter.parabens; if (a) { const ver = () => S.items[a] && S.items[a].length ? celebrarSeCompleto(a, true) : setTimeout(ver, 1000); setTimeout(ver, 1500); } }); } catch (e) { /* fora do Apps Script */ }
@@ -2482,6 +2676,9 @@ renderFiltros(); ajustarTopo();
 const demora = setTimeout(() => erroSplash('Está demorando mais que o normal. Se continuar assim, abra a URL do app com ?diag=1 no final.'), 30000);
 carregar().then(() => {
   clearTimeout(demora); renderLista(); $('#splash').style.display = 'none'; ajustarTopo();
+  const params = Object.fromEntries(new URLSearchParams(location.search));
+  try { google.script.url.getLocation(l => previaConquistas({ ...params, ...(l && l.parameter) })); }
+  catch (e) { previaConquistas(params); }
   apiJ('getSeguranca').then(atualizarStatusSeg).catch(() => {});
   setTimeout(() => carregarProcura().catch(() => {}), 2500);
 })
