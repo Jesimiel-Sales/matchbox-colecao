@@ -388,6 +388,19 @@ body.realce .tile img,body.realce .thumb img,body.realce .exemplares .bola img,b
   .lista{max-width:900px;margin:0 auto}
   .busca{top:118px}
 }
+/* Carrinho do dia */
+.dia{margin:14px 0;border:2px solid var(--azul);border-radius:10px;background:var(--creme);color:var(--azul)}
+.dia h2{margin:0;padding:10px 14px;background:var(--amarelo);border-radius:8px 8px 0 0;border-bottom:3px solid var(--vermelho);font:clamp(18px,5vw,25px)/1.25 "Alfa Slab One",serif;text-wrap:balance}
+.dia button{min-width:48px;min-height:48px;touch-action:manipulation;font:inherit;font-weight:700;cursor:pointer}
+.dia button:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.dia-peca{width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:10px 14px;overflow-wrap:anywhere}
+.dia-foto{display:grid;place-items:center;height:clamp(160px,52vw,290px);background:#fff;margin-bottom:8px;border-radius:5px}
+.dia-foto img{width:100%;height:100%;min-height:0;object-fit:contain}
+.dia-peca strong,.dia-dados{display:block}
+.dia-peca strong{font:600 22px/1.25 var(--cond)}
+.dia-acoes{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+.dia-acoes button{padding:0 12px;border:1px solid var(--azul);border-radius:6px;background:#fff;color:var(--azul)}
+.dia button:hover{background:#fff1af}
 </style>
 
 <!-- ===== Tema comemorativo: Natal anos 60 (automático de 1/12 a 6/1; chave no menu; prévia com ?tema=natal) ===== -->
@@ -506,6 +519,14 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
       </div>
     </div>
     <div class="bio"><b>Marco Geus</b><span id="bioSerie">Coleção Matchbox · Lesney 1-75</span><span id="bioValor"></span></div>
+    <section class="dia" id="dia" aria-labelledby="diaTitulo" hidden>
+      <h2 id="diaTitulo">Carrinho do dia</h2>
+      <button class="dia-peca" id="diaPeca" type="button">
+        <span class="dia-foto"><img id="diaFoto" width="720" height="405" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" alt=""></span>
+        <span id="diaTexto" aria-live="polite"><strong id="diaNome"></strong><span class="dia-dados" id="diaDados"></span></span>
+      </button>
+      <div class="dia-acoes"><button id="diaOutro" type="button">Outro</button><button id="diaOcultar" type="button">Esconder hoje</button></div>
+    </section>
     <button class="status-seg" id="statusSeg">Verificando segurança dos dados…</button>
     <button class="conquistas-atalho" id="conquistasAtalho" aria-live="polite" type="button" hidden></button>
     <div class="highlights" id="filtros"></div>
@@ -890,6 +911,50 @@ function filtrados() {
   if (S.filtro === 'recentes') arr = arr.sort((a, b) => String(b.dataAq).localeCompare(String(a.dataAq)));
   return arr;
 }
+const DIA = { escolhas: new Map(), previa: new URLSearchParams(location.search).get('dia') === '1' };
+try { DIA.oculto = localStorage.getItem('mbx_dia_oculto'); } catch (e) { /* sem armazenamento */ }
+try {
+  google.script.url.getLocation(l => {
+    if (l && l.parameter && l.parameter.dia === '1') { DIA.previa = true; renderDia(); }
+  });
+} catch (e) { /* fora do Apps Script */ }
+const dataDia = new Intl.DateTimeFormat('sv-SE');
+function renderDia(outro) {
+  const data = dataDia.format(new Date()), aba = S.aba, chave = data + aba;
+  const cartao = $('#dia');
+  if (!DIA.previa && DIA.oculto === data) { cartao.hidden = true; return; }
+  const itens = (S.items[aba] || []).filter(it => !precisaMarco(it));
+  if (!itens.length) { cartao.hidden = true; return; }
+  let hash = 0;
+  for (const letra of chave) hash = (Math.imul(hash, 31) + letra.charCodeAt(0)) >>> 0;
+  let indice = itens.findIndex(it => it.id === DIA.escolhas.get(chave));
+  if (indice < 0) indice = hash % itens.length;
+  if (outro && itens.length > 1) indice = (indice + 1 + Math.floor(Math.random() * (itens.length - 1))) % itens.length;
+  const it = itens[indice];
+  DIA.escolhas.set(chave, it.id);
+  const peca = $('#diaPeca'), foto = $('#diaFoto');
+  peca.dataset.id = it.id;
+  peca.dataset.aba = aba;
+  $('#diaNome').textContent = it.nome || 'Miniatura';
+  $('#diaDados').textContent = [it.num && 'Nº ' + it.num, cmTxt(it) && 'Mack ' + cmTxt(it), it.cor, it.ano, it.proced].filter(Boolean).join(' · ');
+  foto.alt = [it.nome || 'Miniatura', it.cor].filter(Boolean).join(' — ');
+  const src = driveThumb(fotosMarco(it)[0], 720);
+  if (foto.getAttribute('src') !== src) foto.src = src;
+  $('#diaOutro').hidden = itens.length < 2;
+  $('#diaOcultar').hidden = DIA.previa;
+  cartao.hidden = false;
+}
+$('#diaPeca').addEventListener('click', e => {
+  const { id, aba } = e.currentTarget.dataset;
+  abrirDetalhe(id, aba);
+});
+$('#diaOutro').addEventListener('click', () => renderDia(true));
+$('#diaOcultar').addEventListener('click', () => {
+  DIA.oculto = dataDia.format(new Date());
+  try { localStorage.setItem('mbx_dia_oculto', DIA.oculto); } catch (e) { /* sem armazenamento */ }
+  renderDia();
+  $('#statusSeg').focus();
+});
 function renderPerfil() {
   const todos = S.items[S.aba] || [];
   $('#stItens').textContent = todos.length.toLocaleString('pt-BR');
@@ -910,7 +975,7 @@ function renderLista() {
   $('#resumo').textContent = (filtro && filtro.id ? filtro.t + ': ' : '') + arr.length + ' miniaturas · ' + modelos + ' modelos' +
     (S.buscaAprox ? ' · nenhuma com todas as palavras, mostrando as parecidas' : '') +
     (S.q && S.buscaAlts.length ? ' · buscando também: ' + S.buscaAlts.slice(0, 6).join(', ') : '');
-  if (!arr.length) { lista.innerHTML = '<div class="vazio">Nada encontrado.<br>Toque em + para cadastrar.</div>'; return; }
+  if (!arr.length) { lista.innerHTML = '<div class="vazio">Nada encontrado.<br>Toque em + para cadastrar.</div>'; renderDia(); return; }
   let html = '', grupo = null;
   const porData = S.filtro === 'recentes';
   if (!porData) {
@@ -939,6 +1004,7 @@ function renderLista() {
   });
   if (arr.length > S.limite) html += '<button class="mais" id="maisBtn">Mostrar mais (' + (arr.length - S.limite) + ')</button>';
   lista.innerHTML = html;
+  renderDia();
   if (S.alvo) {
     const el = lista.querySelector('[data-id="' + S.alvo + '"]'); S.alvo = null;
     if (el) { const cab = el.previousElementSibling; (cab && !cab.dataset.id ? cab : el).scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }
