@@ -77,6 +77,7 @@ function diagnostico() {
     if (ids <= 0) throw new Error('nenhum ID na coluna Y — a planilha usada é a Matchbox_Colecao_Marco gerada pelo projeto?');
     return 'última linha com ID: ' + last + ' (' + sh.getRange(APP.HDR_ROW, APP.TECH_COL).getValue() + ')';
   }));
+  ok('Ícone do app (favicon)', () => { const u = PropertiesService.getScriptProperties().getProperty('ICONE_URL'); if (!u) throw new Error('não publicado: rode instalarIcone no editor (ou o menu da planilha: Publicar ícone do app)'); return u; });
   ['Index'].forEach(f => ok('Arquivo HTML ' + f, () => HtmlService.createHtmlOutputFromFile(f).getContent().length + ' caracteres'));
   ok('Página montada', () => HtmlService.createTemplateFromFile('Index').evaluate().getContent().length + ' caracteres');
   ok('getData', () => { const t0 = Date.now(), s = getData(); const d = JSON.parse(s);
@@ -629,7 +630,7 @@ function instalarIcone(silencioso) {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     id = file.getId();
   }
-  const url = 'https://lh3.googleusercontent.com/d/' + id + '=s192#icone.png';
+  const url = 'https://lh3.googleusercontent.com/d/' + id + '=s512#icone.png';
   props.setProperty('ICONE_ID', id); props.setProperty('ICONE_URL', url);
   if (!silencioso) avisar_('Ícone publicado. Ele aparece na aba do navegador e ao adicionar o app à tela inicial.');
   return url;

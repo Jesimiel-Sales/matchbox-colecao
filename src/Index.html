@@ -451,33 +451,13 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
 </style>
 <script>
 (function(){
-  var K='mbx_tema_natal', root=document.documentElement, forcado='';
-  function guardado(){ try { return localStorage.getItem(K); } catch (e) { return null; } }
+  var root=document.documentElement, forcado='';
   function janela(){ var d=new Date(), m=d.getMonth(), dia=d.getDate(); return (m===10 && dia>=16) || m===11 || (m===0 && dia<=6); }
-  function ativo(){ if (forcado==='off') return false; return (forcado==='natal' || janela()) && guardado()!=='off'; }
+  function ativo(){ if (forcado==='off') return false; return forcado==='natal' || janela(); }
   function aplicar(){ if (ativo()) root.classList.add('natal'); else root.classList.remove('natal'); }
   function lerUrl(){ try { google.script.url.getLocation(function(l){ forcado=(l && l.parameter && l.parameter.tema) || ''; aplicar(); }); } catch (e) {} }
   aplicar(); lerUrl();
-  /* o festão não cobre a busca nem o texto quando a página rola */
-  var rol=false;
-  window.addEventListener('scroll', function(){ var r=window.scrollY>8; if (r!==rol) { rol=r; root.classList.toggle('nrol', r); } }, {passive:true});
-  document.addEventListener('DOMContentLoaded', function(){
-    lerUrl();
-    var btn=document.getElementById('btnMenu'), menu=document.getElementById('menu'), nav=document.getElementById('menuNav');
-    if (!btn || !menu || !nav) return;
-    btn.addEventListener('click', function(){
-      if (!(janela() || forcado==='natal') || document.getElementById('btnTemaNatal')) return;
-      var b=document.createElement('button'); b.id='btnTemaNatal'; b.type='button';
-      b.textContent='Tema de Natal: ' + (root.classList.contains('natal') ? 'ligado' : 'desligado');
-      var fim=nav.querySelector('[data-m="fechar"]'), ult=nav.lastElementChild;
-      if (fim) nav.insertBefore(b, fim); else if (ult && ult.tagName==='DIV') nav.insertBefore(b, ult); else nav.appendChild(b);
-    });
-    menu.addEventListener('click', function(e){
-      var b=e.target.closest ? e.target.closest('#btnTemaNatal') : null; if (!b) return;
-      try { if (root.classList.contains('natal')) localStorage.setItem(K,'off'); else localStorage.removeItem(K); } catch (err) {}
-      aplicar(); menu.classList.remove('aberto');
-    });
-  });
+  document.addEventListener('DOMContentLoaded', lerUrl);
 })();
 </script>
 </head>
@@ -654,7 +634,6 @@ const S = { schema: null, items: {}, aba: 'Lesney', q: '', filtro: null, limite:
 try { S.vista = localStorage.getItem('mbx_vista') || 'grade'; } catch (e) { /* sem armazenamento */ }
 S.ordem = 'num'; try { S.ordem = localStorage.getItem('mbx_ordem') || 'num'; } catch (e) { /* sem armazenamento */ }
 S.realce = true; S.centralizar = true;
-try { S.realce = localStorage.getItem('mbx_realce') !== '0'; S.centralizar = localStorage.getItem('mbx_centralizar') !== '0'; } catch (e) { /* sem armazenamento */ }
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -1938,9 +1917,6 @@ function abrirMenu() {
     '<button data-m="valores">Valores da coleção</button>' +
     '<button data-m="conquistas">Conquistas</button>' +
     '<button data-m="gerar">Gerar planilha da coleção (cópia para enviar ou abrir no Excel)</button>' +
-    '<button data-m="fundo">Padronizar fundo branco das fotos (50 por vez)</button>' +
-    '<button data-m="realce">Realçar fotos nas miniaturas: ' + (S.realce ? 'ligado' : 'desligado') + '</button>' +
-    '<button data-m="centralizar">Centralizar o carrinho nas fotos novas: ' + (S.centralizar ? 'ligado' : 'desligado') + '</button>' +
     '<button data-m="instalar">Ícone do app no celular</button>' +
     '<button data-m="recarregar">Recarregar dados da planilha</button>' +
     '<button data-m="fechar">Fechar</button><div class="info">Referência: lista de variações de Charlie Mack (publicada em fcarnahan.com com permissão do autor) e arquivo Nick Jones / Lesney Matchbox, importados para uso pessoal, com crédito às fontes.</div>';
@@ -1952,14 +1928,7 @@ $('#menu').addEventListener('click', e => {
   if (e.target === $('#menu') || (b && b.dataset.m === 'fechar')) { $('#menu').classList.remove('aberto'); return; }
   if (!b) return;
   if (b.dataset.m === 'seguranca') { $('#menu').classList.remove('aberto'); abrirSeguranca(); }
-  if (b.dataset.m === 'realce' || b.dataset.m === 'centralizar') {
-    const k = b.dataset.m; S[k] = !S[k];
-    try { localStorage.setItem('mbx_' + k, S[k] ? '1' : '0'); } catch (err) { /* sem armazenamento */ }
-    document.body.classList.toggle('realce', S.realce);
-    $('#menu').classList.remove('aberto'); toast((k === 'realce' ? 'Realce das fotos ' : 'Centralizar fotos novas: ') + (S[k] ? 'ligado' : 'desligado')); return;
-  }
   if (b.dataset.m === 'gerar') { $('#menu').classList.remove('aberto'); gerarPlanilhaApp(); return; }
-  if (b.dataset.m === 'fundo') { $('#menu').classList.remove('aberto'); padronizarFundos(50); return; }
   if (b.dataset.m === 'conquistas') { $('#menu').classList.remove('aberto'); abrirConquistas($('#btnMenu')); return; }
   if (b.dataset.m === 'valores') { $('#menu').classList.remove('aberto'); abrirValores(); return; }
   if (b.dataset.m === 'procura') { $('#menu').classList.remove('aberto'); abrirProcura(); }
@@ -2559,7 +2528,7 @@ $('#fbConteudo').addEventListener('input', e => { if (e.target.id === 'fbRefinar
 function abrirInstalar() {
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const android = ['Abra o app no <b>Chrome</b> (o link que o Je enviou).', 'Toque nos <b>três pontinhos</b> no canto de cima, à direita.',
-    'Escolha <b>Adicionar à tela inicial</b> (ou “Instalar app”).', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
+    'Escolha <b>Adicionar à tela inicial</b> (ou <b>Criar atalho</b>). O Chrome não oferece “Instalar app” para este tipo de página; o atalho abre o app em tela cheia do mesmo jeito.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
   const iphone = ['Abra o app no <b>Safari</b>.', 'Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).',
     'Escolha <b>Adicionar à Tela de Início</b>.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
   const passos = (t, l) => '<div class="secao"><h3>' + t + '</h3><ol class="passos-inst">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
