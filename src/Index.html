@@ -525,7 +525,7 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
         <span class="dia-foto"><img id="diaFoto" width="720" height="405" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" alt=""></span>
         <span id="diaTexto" aria-live="polite"><strong id="diaNome"></strong><span class="dia-dados" id="diaDados"></span></span>
       </button>
-      <div class="dia-acoes"><button id="diaOutro" type="button">Outro</button><button id="diaOcultar" type="button">Esconder hoje</button></div>
+      <div class="dia-acoes"><button id="diaOcultar" type="button">Esconder hoje</button></div>
     </section>
     <button class="status-seg" id="statusSeg">Verificando segurança dos dados…</button>
     <button class="conquistas-atalho" id="conquistasAtalho" aria-live="polite" type="button" hidden></button>
@@ -919,7 +919,7 @@ try {
   });
 } catch (e) { /* fora do Apps Script */ }
 const dataDia = new Intl.DateTimeFormat('sv-SE');
-function renderDia(outro) {
+function renderDia() {
   const data = dataDia.format(new Date()), aba = S.aba, chave = data + aba;
   const cartao = $('#dia');
   if (!DIA.previa && DIA.oculto === data) { cartao.hidden = true; return; }
@@ -929,7 +929,6 @@ function renderDia(outro) {
   for (const letra of chave) hash = (Math.imul(hash, 31) + letra.charCodeAt(0)) >>> 0;
   let indice = itens.findIndex(it => it.id === DIA.escolhas.get(chave));
   if (indice < 0) indice = hash % itens.length;
-  if (outro && itens.length > 1) indice = (indice + 1 + Math.floor(Math.random() * (itens.length - 1))) % itens.length;
   const it = itens[indice];
   DIA.escolhas.set(chave, it.id);
   const peca = $('#diaPeca'), foto = $('#diaFoto');
@@ -940,7 +939,6 @@ function renderDia(outro) {
   foto.alt = [it.nome || 'Miniatura', it.cor].filter(Boolean).join(' — ');
   const src = driveThumb(fotosMarco(it)[0], 720);
   if (foto.getAttribute('src') !== src) foto.src = src;
-  $('#diaOutro').hidden = itens.length < 2;
   $('#diaOcultar').hidden = DIA.previa;
   cartao.hidden = false;
 }
@@ -948,7 +946,6 @@ $('#diaPeca').addEventListener('click', e => {
   const { id, aba } = e.currentTarget.dataset;
   abrirDetalhe(id, aba);
 });
-$('#diaOutro').addEventListener('click', () => renderDia(true));
 $('#diaOcultar').addEventListener('click', () => {
   DIA.oculto = dataDia.format(new Date());
   try { localStorage.setItem('mbx_dia_oculto', DIA.oculto); } catch (e) { /* sem armazenamento */ }
