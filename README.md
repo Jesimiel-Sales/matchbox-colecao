@@ -47,9 +47,11 @@ Decisão consciente: **planilha em vez de banco SQL**. O colecionador consegue v
 ## Como usar
 
 1. Crie uma planilha com as abas `Lesney` e `Superfast` no layout esperado (ver `SCHEMA` em `src/Codigo.gs`).
-2. Em Extensões > Apps Script, adicione `Codigo.gs`, `Referencia.gs` e o `Index.html` gerado por `python3 build.py` (arquivo `dist/Index.html`).
+2. Em Extensões > Apps Script, copie os arquivos de `src/` (o `Index.html` já é autossuficiente) ou use `clasp push` com o `.clasp.json` apontando para o seu projeto.
 3. Rode `instalar()` pelo menu da planilha e implante como app da Web.
 4. Opcional: chave do Google AI Studio pelo menu "Configurar reconhecimento por foto".
+
+Publicação contínua (GitHub Actions + clasp): ver [docs/PUBLICACAO.md](docs/PUBLICACAO.md). Regras de trabalho com IA: [AGENTS.md](AGENTS.md).
 
 Os dados da coleção, as fotos e a cópia do BAMCA **não** fazem parte deste repositório.
 

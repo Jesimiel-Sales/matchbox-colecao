@@ -1,0 +1,41 @@
+# Regras para quem trabalha neste repositório (ChatGPT, Claude ou pessoa)
+
+Fonte única do código: este repositório, branch `main`. O app roda no Apps Script ligado à planilha `Matchbox_Colecao_Marco`, mas **não se edita mais no editor do Apps Script**: cada merge na `main` publica o conteúdo de `src/` por cima do que estiver lá (ver `docs/PUBLICACAO.md`).
+
+O repositório é **público**. Nunca enviar chaves, tokens, IDs de pastas privadas, dados da coleção ou fotos.
+
+## Antes de começar
+1. Leia o quadro "Marco Miniaturas" no Trello e os comentários do card.
+2. Card em "Em execução" com outro responsável: não mexa nos mesmos arquivos.
+3. Mova o card para "Em execução" e diga quem assumiu.
+4. `git pull`.
+
+## Durante
+- Branch próprio: `chatgpt/<assunto>` ou `claude/<assunto>`. Nada direto em `main`.
+- Pull request para `main`; quem mescla é o Je. Mesclar = publicar para o Marco.
+- `node tools/check.mjs` precisa passar (o mesmo teste roda no PR).
+- Diga no PR o que não foi testado no app real.
+- Mudanças cirúrgicas: `src/Index.html` tem ~190 mil caracteres; edite só o trecho necessário, sem reformatar o arquivo.
+
+## Arquivos
+| Arquivo | Papel |
+|---|---|
+| `src/Codigo.gs` | Servidor: leitura e gravação na planilha (com lock), fotos no Drive, backups, verificação semanal, reconhecimento por foto (Gemini) |
+| `src/Referencia.gs` | Base de referência Charlie Mack + BAMCA |
+| `src/Index.html` | O app inteiro (HTML, CSS e JS num arquivo só, servido por `doGet`) |
+| `src/Styles.html`, `src/App.html` | Sobras de versões antigas, não são incluídos pelo `Index.html` |
+| `src/appsscript.json` | Manifesto: executa como o usuário que acessa |
+
+## UI e UX
+Use as skills em `.claude/skills/`:
+- `frontend-design`: direção visual. **O briefing já está dado: tema Matchbox Lesney (amarelo #F5C400, azul #16348A, vermelho #C8201E, Alfa Slab One / Oswald / Source Sans 3).** Não troque a identidade; use a skill para dar personalidade às peças novas dentro dela.
+- `ui-ux-pro-max`: consulta de regras de UX (`python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --domain ux`). Stack: HTML/CSS/JS puro, sem framework.
+- `web-design-guidelines`: revisão final de acessibilidade e UX antes do PR.
+
+Público: o Marco, colecionador de 60+ anos, pouca intimidade com tecnologia, usa no celular Android. Botões grandes, texto em português simples, nada de jargão, sem emojis.
+
+## Ao terminar ou pausar
+Comentário no card: responsável, último passo, próximo passo, link do PR, o que ficou sem teste.
+
+## Nunca enviar
+`.clasprc.json`, `.env`, senhas, tokens, chaves, dados ou fotos da coleção, arquivos gerados.

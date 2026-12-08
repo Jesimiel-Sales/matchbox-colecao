@@ -1,2 +1,7 @@
 dist/
+node_modules/
 *.json
+!src/appsscript.json
+!.clasp.json
+!package.json
+.clasprc.json

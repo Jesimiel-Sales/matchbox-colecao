@@ -171,7 +171,8 @@ function getData() {
 /* ---------------------------------------------------------------- escrita */
 
 function findRow_(sh, id) {
-  const last = lastDataRow_(sh);
+  if (!id) return 0;
+  const last = sh.getLastRow();
   if (last < APP.FIRST) return 0;
   const cell = sh.getRange(APP.FIRST, APP.TECH_COL, last - APP.FIRST + 1, 1)
     .createTextFinder(String(id)).matchEntireCell(true).findNext();
@@ -244,15 +245,18 @@ function log_(acao, name, before, after) {
     before ? JSON.stringify(before) : '', after ? JSON.stringify(after) : '']);
 }
 
-function withLock_(fn) {
+function withLock_(fn, timeoutMs) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) throw new Error('A planilha está ocupada. Tente de novo em alguns segundos.');
-  try { return fn(); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+  if (!lock.tryLock(timeoutMs || 25000)) throw new Error('A planilha está ocupada. Tente de novo em alguns segundos.');
+  /* a trava é liberada sempre, mesmo se a gravação final na planilha falhar (antes ela podia ficar presa) */
+  try { const r = fn(); SpreadsheetApp.flush(); return r; }
+  finally { try { lock.releaseLock(); } catch (e) { /* já liberada */ } }
 }
 
 /** Inclui (sem id) ou edita (com id) um item. Retorna o item como ficou gravado. */
 function saveItem(name, item) {
-  return withLock_(() => {
+  let refreshPhotos = false;
+  const saved = withLock_(() => {
     const sh = sheet_(name);
     if (!item.nome || !String(item.nome).trim()) throw new Error('Informe o nome do modelo.');
     if (item.id) {
@@ -261,7 +265,10 @@ function saveItem(name, item) {
       const before = rowToItem_(name, sh.getRange(row, 1, 1, width_()).getValues()[0]);
       const after = writeItem_(name, sh, row, item);
       log_('editar', name, before, after);
-      atualizarDescricoesFotos_(name, after);
+      if (descricaoFoto_(name, before) !== descricaoFoto_(name, after) ||
+          nomeFoto_(before, '') !== nomeFoto_(after, '') || before.fotos !== after.fotos) {
+        refreshPhotos = true;
+      }
       return after;
     }
     item.id = nextId_(name, sh);
@@ -271,6 +278,21 @@ function saveItem(name, item) {
     log_('incluir', name, null, after);
     return after;
   });
+  if (refreshPhotos) {
+    try {
+      let current = saved;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        atualizarDescricoesFotos_(name, current);
+        const sh = sheet_(name), row = findRow_(sh, saved.id);
+        if (!row) break;
+        const latest = rowToItem_(name, sh.getRange(row, 1, 1, width_()).getValues()[0]);
+        if (latest.id !== saved.id || (descricaoFoto_(name, latest) === descricaoFoto_(name, current) &&
+            nomeFoto_(latest, '') === nomeFoto_(current, '') && latest.fotos === current.fotos)) break;
+        current = latest;
+      }
+    } catch (e) { console.warn('Falha ao sincronizar metadados da foto: ' + e.message); }
+  }
+  return saved;
 }
 
 /** Exclusão segura: a linha vai para a aba _Lixeira e pode ser restaurada. */
@@ -356,7 +378,8 @@ function uploadPhoto(name, id, dataUrl) {
   const blob = Utilities.newBlob(bytes, 'image/jpeg', nomeFoto_(item0, stamp));
   const file = folder.createFile(blob);
   try { file.setDescription(descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
-  return withLock_(() => {
+  try {
+    return withLock_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) { file.setTrashed(true); throw new Error('Item não encontrado: ' + id); }
     const cell = sh.getRange(row, APP.TECH_COL + 2);
@@ -365,20 +388,26 @@ function uploadPhoto(name, id, dataUrl) {
     cell.setValue(list.join(';'));
     log_('foto+', name, null, { id: id, foto: file.getId() });
     return list.join(';');
-  });
+  }, 90000);
+  } catch (e) {
+    /* não conseguiu a trava: nada foi gravado na planilha, então a foto não pode ficar solta no Drive */
+    if (/ocupada/i.test(e && e.message)) { try { file.setTrashed(true); } catch (x) { /* já removida */ } }
+    throw e;
+  }
 }
 
 function removePhoto(name, id, fileId) {
-  return withLock_(() => {
+  const remaining = withLock_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const cell = sh.getRange(row, APP.TECH_COL + 2);
     const list = String(cell.getValue() || '').split(';').filter(x => x && x !== fileId);
     cell.setValue(list.join(';'));
-    try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { /* já removida */ }
     log_('foto-', name, { id: id, foto: fileId }, null);
     return list.join(';');
   });
+  try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { /* já removida */ }
+  return remaining;
 }
 
 /** Miniatura de uma foto do Drive como data URL (funciona mesmo sem compartilhamento público). */
@@ -423,10 +452,35 @@ function backupDiario(manual) {
   const nome = PREFIXO_COPIA + (manual === true ? 'Manual' : DIAS_SEMANA[+Utilities.formatDate(agora, APP.TZ, 'u')]);
   const it = folder.getFilesByName(nome);
   while (it.hasNext()) { const f = it.next(); try { f.setTrashed(true); } catch (e) { /* cópia de outro dono */ } }
-  const copia = DriveApp.getFileById(ss_().getId()).makeCopy(nome, folder);
+  const copia = copiarSemScript_(nome, folder);
   copia.setDescription('Cópia feita em ' + Utilities.formatDate(agora, APP.TZ, 'dd/MM/yyyy HH:mm'));
   PropertiesService.getScriptProperties().setProperty('ultima_copia', agora.toISOString());
   return nome;
+}
+
+/** Copia só as abas para uma planilha nova. Diferente do makeCopy, não leva o script junto,
+ *  então não cria um "Projeto sem nome" a cada cópia. */
+function copiarSemScript_(nome, folder) {
+  const origem = ss_();
+  const nova = SpreadsheetApp.create(nome);
+  try {
+    nova.setSpreadsheetLocale(origem.getSpreadsheetLocale());
+    nova.setSpreadsheetTimeZone(origem.getSpreadsheetTimeZone());
+    const vazia = nova.getSheets()[0];
+    vazia.setName('__vazia_' + Date.now());
+    origem.getSheets().forEach(sh => {
+      const c = sh.copyTo(nova).setName(sh.getName());
+      if (sh.isSheetHidden()) c.hideSheet();
+    });
+    nova.deleteSheet(vazia);
+    SpreadsheetApp.flush();
+    const arq = DriveApp.getFileById(nova.getId());
+    arq.moveTo(folder);
+    return arq;
+  } catch (e) {
+    try { DriveApp.getFileById(nova.getId()).setTrashed(true); } catch (e2) { /* nada a limpar */ }
+    throw e;
+  }
 }
 
 function backupAgora() {
@@ -455,7 +509,7 @@ function restaurarBackup(fileId) {
   const nomeSeg = PREFIXO_COPIA + 'Antes da restauração';
   const it = folder.getFilesByName(nomeSeg);
   while (it.hasNext()) { const f = it.next(); try { f.setTrashed(true); } catch (e) { /* cópia de outro dono */ } }
-  DriveApp.getFileById(ss_().getId()).makeCopy(nomeSeg, folder).setDescription('Estado da coleção antes de restaurar "' + nomeOrigem + '"');
+  copiarSemScript_(nomeSeg, folder).setDescription('Estado da coleção antes de restaurar "' + nomeOrigem + '"');
   return withLock_(() => {
     const res = {};
     Object.keys(SCHEMA).forEach(name => {
@@ -971,4 +1025,53 @@ function compartilharEstabilidade() {
   const r = 'Compartilhado com: ' + emails.join(', ') + ' | proteções reaplicadas';
   Logger.log(r);
   return r;
+}
+
+/* ---------------------------------------------------------------- fundo branco nas fotos já salvas (26/11) */
+function abaFundo_() {
+  const ss = ss_(); let sh = ss.getSheetByName('_Fundo');
+  if (!sh) { sh = ss.insertSheet('_Fundo'); sh.appendRow(['Foto nova', 'Foto original', 'Aba', 'ID', 'Quando']); sh.hideSheet(); }
+  return sh;
+}
+/** Fotos da coleção que ainda não passaram pelo fundo branco (a aba _Fundo guarda o par nova/original para desfazer). */
+function listarFotosParaFundo(max) {
+  const feitas = new Set(), sh = abaFundo_(), last = sh.getLastRow();
+  if (last > 1) sh.getRange(2, 1, last - 1, 2).getValues().forEach(r => { feitas.add(String(r[0])); feitas.add(String(r[1])); });
+  const out = [];
+  Object.keys(SCHEMA).forEach(name => {
+    const s = sheet_(name), n = s.getLastRow() - APP.FIRST + 1;
+    if (n < 1) return;
+    s.getRange(APP.FIRST, APP.TECH_COL, n, 3).getValues().forEach(r => {
+      String(r[2] || '').split(';').filter(String).forEach(fid => { if (r[0] && !feitas.has(fid)) out.push({ aba: name, id: r[0], fid: fid }); });
+    });
+  });
+  return JSON.stringify({ total: out.length, itens: out.slice(0, max || 10) });
+}
+/** Troca a foto pela versão com fundo branco. A original vai para a pasta de originais (não para a lixeira). */
+function trocarFotoFundo(name, id, fid, dataUrl) {
+  const m = String(dataUrl).match(/^data:image\/[a-z]+;base64,(.+)$/);
+  if (!m) throw new Error('Formato de imagem inválido.');
+  const orig = DriveApp.getFileById(fid), pasta = folder_('pasta_fotos_id', 'Matchbox • Fotos da coleção');
+  const sh0 = sheet_(name), row0 = findRow_(sh0, id);
+  if (!row0) throw new Error('Item não encontrado: ' + id);
+  const item0 = rowToItem_(name, sh0.getRange(row0, 1, 1, width_()).getValues()[0]);
+  let bytes = Utilities.base64Decode(m[1]);
+  try { bytes = comExif_(bytes, infoFoto_(name, item0)); } catch (e) { /* sem EXIF */ }
+  const novo = pasta.createFile(Utilities.newBlob(bytes, 'image/jpeg', orig.getName()));
+  try { novo.setDescription(orig.getDescription() || descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
+  try {
+    withLock_(() => {
+      const sh = sheet_(name), row = findRow_(sh, id);
+      if (!row) throw new Error('Item não encontrado: ' + id);
+      const cFotos = sh.getRange(row, APP.TECH_COL + 2), cCapa = sh.getRange(row, APP.TECH_COL + 5);
+      const lista = String(cFotos.getValue() || '').split(';').filter(String), i = lista.indexOf(fid);
+      if (i < 0) throw new Error('A foto não está mais neste item.');
+      lista[i] = novo.getId(); cFotos.setValue(lista.join(';'));
+      const capa = String(cCapa.getValue() || '');
+      if (capa.split('|')[0] === fid) cCapa.setValue(novo.getId() + capa.slice(fid.length));
+      abaFundo_().appendRow([novo.getId(), fid, name, id, new Date()]);
+    });
+  } catch (e) { try { novo.setTrashed(true); } catch (x) { /* já removida */ } throw e; }
+  try { orig.moveTo(folder_('pasta_originais_id', 'Matchbox • Fotos originais (antes do fundo branco)')); } catch (e) { console.warn('original não movida: ' + e.message); }
+  return novo.getId();
 }
