@@ -13,6 +13,7 @@ O repositório é **público**. Nunca enviar chaves, tokens, IDs de pastas priva
 ## Durante
 - Branch próprio: `chatgpt/<assunto>` ou `claude/<assunto>`. Nada direto em `main`.
 - Pull request para `main`; quem mescla é o Je. Mesclar = publicar para o Marco.
+- Exceção autorizada pelo Je (07/12/2026): o Claude pode mesclar um PR pequeno e de baixo risco, e somente depois de o Je dizer no chat "pode mesclar #N". Condições: conferência verde, teste no navegador simulado feito, PR sem conflito. Depois de mesclar, o Claude confere se a publicação ficou verde e registra a passagem no Trello. Sem esse aviso do Je, ninguém mescla. Mudanças grandes, que mexam em dados ou em permissões, continuam só com o Je. O ChatGPT nunca mescla.
 - `node tools/check.mjs` precisa passar (o mesmo teste roda no PR).
 - Diga no PR o que não foi testado no app real.
 - Mudanças cirúrgicas: `src/Index.html` tem ~190 mil caracteres; edite só o trecho necessário, sem reformatar o arquivo.
