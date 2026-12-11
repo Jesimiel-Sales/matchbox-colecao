@@ -408,7 +408,8 @@ button:disabled{cursor:wait}
 .dia-peca{width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:10px 14px;overflow-wrap:anywhere}
 .dia-foto{display:grid;place-items:center;height:clamp(160px,52vw,290px);background:#fff;margin-bottom:8px;border-radius:5px}
 .dia-foto img{width:100%;height:100%;min-height:0;object-fit:contain}
-.dia-peca strong,.dia-dados{display:block}
+.dia-peca strong,.dia-dados,.dia-motivo{display:block}
+.dia-motivo{margin:0 0 4px;font:600 15px/1.3 var(--cond);color:#8E1412;letter-spacing:.3px}
 .dia-peca strong{font:600 22px/1.25 var(--cond)}
 .dia-acoes{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
 .dia-acoes button{padding:0 12px;border:1px solid var(--azul);border-radius:6px;background:#fff;color:var(--azul)}
@@ -522,7 +523,7 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
       <h2 id="diaTitulo">Carrinho do dia</h2>
       <button class="dia-peca" id="diaPeca" type="button">
         <span class="dia-foto"><img id="diaFoto" width="720" height="405" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" alt=""></span>
-        <span id="diaTexto" aria-live="polite"><strong id="diaNome"></strong><span class="dia-dados" id="diaDados"></span></span>
+        <span id="diaTexto" aria-live="polite"><span class="dia-motivo" id="diaMotivo" hidden></span><strong id="diaNome"></strong><span class="dia-dados" id="diaDados"></span></span>
       </button>
       <div class="dia-acoes"><button id="diaOcultar" type="button">Esconder hoje</button></div>
     </section>
@@ -918,18 +919,43 @@ try {
   });
 } catch (e) { /* fora do Apps Script */ }
 const dataDia = new Intl.DateTimeFormat('sv-SE');
+// data de aquisição como vem da planilha (aaaa-mm-dd ou dd/mm/aaaa)
+function dataCompra(s) {
+  const t = String(s || '');
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return { a: +m[1], m: +m[2], d: +m[3] };
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? { a: +m[3], m: +m[2], d: +m[1] } : null;
+}
 function renderDia() {
   const data = dataDia.format(new Date()), aba = S.aba, chave = data + aba;
   const cartao = $('#dia');
   if (!DIA.previa && DIA.oculto === data) { cartao.hidden = true; return; }
-  const itens = (S.items[aba] || []).filter(it => !precisaMarco(it));
-  if (!itens.length) { cartao.hidden = true; return; }
+  const todos = (S.items[aba] || []).filter(it => !precisaMarco(it));
+  if (!todos.length) { cartao.hidden = true; return; }
+  // 11/12 (escolha do Je): a vez é da miniatura com o número do dia e das compradas nesta data em outro ano;
+  // sem nenhuma delas com foto, volta ao sorteio do dia.
+  const [anoHoje, mesHoje, diaHoje] = data.split('-').map(Number);
+  const motivo = it => {
+    const comprada = dataCompra(it.dataAq);
+    if (comprada && comprada.d === diaHoje && comprada.m === mesHoje && comprada.a < anoHoje) {
+      const anos = anoHoje - comprada.a;
+      return 'Chegou à coleção em ' + fmtData(it.dataAq) + ', faz ' + anos + (anos === 1 ? ' ano' : ' anos') + ' hoje';
+    }
+    if (parseInt(it.num, 10) === diaHoje) return 'Nº ' + diaHoje + ', o número do dia';
+    return '';
+  };
+  const doDia = todos.filter(it => motivo(it));
+  const itens = doDia.length ? doDia : todos;
   let hash = 0;
   for (const letra of chave) hash = (Math.imul(hash, 31) + letra.charCodeAt(0)) >>> 0;
   let indice = itens.findIndex(it => it.id === DIA.escolhas.get(chave));
   if (indice < 0) indice = hash % itens.length;
   const it = itens[indice];
   DIA.escolhas.set(chave, it.id);
+  const porque = doDia.length ? motivo(it) : '';
+  $('#diaMotivo').textContent = porque;
+  $('#diaMotivo').hidden = !porque;
   const peca = $('#diaPeca'), foto = $('#diaFoto');
   peca.dataset.id = it.id;
   peca.dataset.aba = aba;
