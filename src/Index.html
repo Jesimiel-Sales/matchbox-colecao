@@ -71,8 +71,9 @@ input,select,textarea{font:inherit}
   background:var(--vermelho);color:#fff;border:3px solid var(--azul);font-size:34px;line-height:1;box-shadow:0 4px 0 var(--azul-esc)}
 
 /* ---------- painéis (detalhe / formulário) ---------- */
-.painel{position:fixed;inset:0;z-index:50;background:var(--creme);overflow-y:auto;transform:translateY(100%);transition:transform .22s ease-out}
+.painel{position:fixed;inset:0;z-index:50;background:var(--creme);overflow-y:auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .22s ease-out}
 .painel.aberto{transform:none}
+html.travado,html.travado body{overflow:hidden}
 .painel-topo{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:var(--azul);color:var(--amarelo);padding:10px 12px;border-bottom:3px solid var(--vermelho)}
 .painel-topo h2{flex:1;margin:0;font-family:var(--cond);font-weight:500;font-size:18px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn-ico{border:2px solid var(--amarelo);background:transparent;color:var(--amarelo);border-radius:8px;padding:6px 10px;font-family:var(--cond)}
@@ -157,7 +158,7 @@ label.lbl-alt::after{content:'alterado manualmente';display:inline-block;margin-
 /* ---------- menu lateral e toast ---------- */
 .menu{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:none}
 .menu.aberto{display:block}
-.menu nav{position:absolute;right:0;top:0;bottom:0;width:min(320px,86vw);background:var(--creme);border-left:4px solid var(--azul);padding:16px;overflow:auto}
+.menu nav{position:absolute;right:0;top:0;bottom:0;width:min(320px,86vw);background:var(--creme);border-left:4px solid var(--azul);padding:16px;overflow:auto;overscroll-behavior:contain}
 .menu nav h3{font-family:var(--slab);font-weight:400;color:var(--azul);margin:0 0 12px}
 .menu nav button,.menu nav a{display:block;width:100%;text-align:left;border:2px solid var(--azul);background:#fff;color:var(--azul);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-family:var(--cond);font-size:15px;text-decoration:none}
 .menu .info{font-size:13px;color:var(--cinza);margin:8px 0 14px;line-height:1.4}
@@ -1461,7 +1462,11 @@ $('#edConteudo').addEventListener('click', e => {
   desenharEditor();
 });
 $('#edSalvar').addEventListener('click', () => salvarEditor());
-$('#edCancelar').addEventListener('click', () => { S.ed = null; fechar('#pEditor'); });
+$('#edCancelar').addEventListener('click', () => {
+  if (!S.ed) { fechar('#pEditor'); return; }
+  confirmar('Sair sem salvar? ' + (S.ed.total > 1 ? 'As fotos ainda não salvas serão descartadas.' : 'Esta foto não será salva.'), 'Sair sem salvar')
+    .then(ok => { if (ok) { S.ed = null; fechar('#pEditor'); } });
+});
 function salvarEditor() {
   const E = S.ed; if (!E || E.enviando) return;
   E.enviando = true;
@@ -1572,10 +1577,15 @@ $('#enqSalvar').addEventListener('click', () => {
   lista.addEventListener('pointerdown', e => {
     const b = e.target.closest('.tile[data-id],.card[data-id]'); if (!b) return;
     alvo = b; x0 = e.clientX; y0 = e.clientY; fim(); S.peekFez = false;
-    tm = setTimeout(() => { tm = null; mostrarPeek(alvo.dataset.id); S.peekFez = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} }, 450);
+    tm = setTimeout(() => { tm = null; mostrarPeek(alvo.dataset.id); S.peekFez = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} }, 700);
   });
   lista.addEventListener('pointermove', e => { if (tm && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 12) fim(); });
-  const solta = () => { fim(); if (pk.classList.contains('on')) setTimeout(() => { pk.classList.remove('on'); setTimeout(() => { S.peekFez = false; }, 350); }, 60); };
+  // ao soltar o dedo com a prévia aberta, abre a ficha (toque demorado não fica sem resposta)
+  const solta = e => {
+    fim(); if (!pk.classList.contains('on')) return;
+    const id = e.type === 'pointerup' && alvo ? alvo.dataset.id : null;
+    setTimeout(() => { pk.classList.remove('on'); if (id) abrirDetalhe(id); setTimeout(() => { S.peekFez = false; }, 350); }, 60);
+  };
   ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, solta));
   pk.addEventListener('click', () => pk.classList.remove('on'));
   lista.addEventListener('scroll', fim, { passive: true }); window.addEventListener('scroll', fim, { passive: true });
@@ -1660,7 +1670,7 @@ function abrirForm(base, editar) {
     h += '</div></fieldset>';
   });
   h += '<div id="fVariacoes"></div><div class="acoes"><button type="button" class="btn" data-fechar>Cancelar</button><button type="submit" class="btn prim">Salvar na planilha</button></div>';
-  const form = $('#form'); form.innerHTML = h;
+  const form = $('#form'); form.innerHTML = h; S.formSujo = false;
   GRUPOS_FORM[aba].forEach(g => g[1].forEach(f => { if (!f[2] || f[2] === 'full') montarDatalist(f[0]); }));
   if (base && !editar) Array.prototype.forEach.call(form.elements, el => { if (el.name && el.value && el.name !== 'mack' && el.name !== 'mack2') { el.classList.add('previsto'); el.dataset.prev = el.value; } });
   if (editar) String(base.manuais || '').split(';').filter(Boolean).forEach(k => { const el = form.elements[k]; if (el) marcarAlterado(el, true); });
@@ -1766,6 +1776,7 @@ $('#form').addEventListener('click', e => {
   campo(alvo).dataset.user = '1';
   prever(false);
 });
+['input', 'change'].forEach(t => $('#form').addEventListener(t, () => { S.formSujo = true; }));
 $('#form').addEventListener('submit', e => { e.preventDefault(); salvar(); });
 $('#fSalvarTopo').addEventListener('click', salvar);
 
@@ -1892,13 +1903,21 @@ document.addEventListener('click', e => {
 /* ================================================================ painéis, menu, confirmação */
 function abrir(sel) { const p = $(sel); p.classList.add('aberto'); p.setAttribute('aria-hidden', 'false'); p.scrollTop = 0; }
 function fechar(sel) { const p = $(sel); p.classList.remove('aberto'); p.setAttribute('aria-hidden', 'true'); if (sel === '#pDetalhe') S.pilha = []; }
-document.addEventListener('click', e => { const b = e.target.closest('[data-fechar]'); if (b) fechar('#' + b.closest('.painel').id); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fechar]'); if (!b) return;
+  const p = b.closest('.painel');
+  if (p.id === 'pForm' && S.formSujo) {
+    confirmar('Sair sem salvar? O que você digitou nesta ficha será perdido.', 'Sair sem salvar').then(ok => { if (ok) { S.formSujo = false; fechar('#pForm'); } });
+    return;
+  }
+  fechar('#' + p.id);
+});
 
-function confirmar(msg) {
+function confirmar(msg, rotulo) {
   return new Promise(res => {
     const m = $('#menu'), nav = $('#menuNav');
     nav.innerHTML = '<h3>Confirmar</h3><div class="info" style="color:#1B1B1B;font-size:15px">' + esc(msg) + '</div>' +
-      '<button data-r="1" style="background:#C8201E;color:#fff;border-color:#C8201E">Sim, confirmar</button><button data-r="0">Cancelar</button>';
+      '<button data-r="1" style="background:#C8201E;color:#fff;border-color:#C8201E">' + esc(rotulo || 'Sim, confirmar') + '</button><button data-r="0">Cancelar</button>';
     m.classList.add('aberto');
     const h = e => {
       const b = e.target.closest('[data-r]'); if (!b && e.target !== m) return;
@@ -1907,6 +1926,36 @@ function confirmar(msg) {
     m.addEventListener('click', h);
   });
 }
+
+/* ---------- botão Voltar do celular (11/12): fecha a camada de cima em vez de sair do app.
+ * Mantém uma única entrada extra no histórico enquanto há painel, menu ou confirmação aberta. */
+(function () {
+  let armado = false, hist = null;
+  try { hist = google.script.history || null; } catch (e) { /* fora do Apps Script */ }
+  const menuAberto = () => $('#menu').classList.contains('aberto');
+  const paineis = () => Array.prototype.slice.call(document.querySelectorAll('.painel.aberto'));
+  const algoAberto = () => menuAberto() || paineis().length > 0;
+  function armar() {
+    if (armado) return; armado = true;
+    try { if (hist) hist.push({ app: 1 }); else history.pushState({ app: 1 }, ''); } catch (e) { armado = false; }
+  }
+  function aoVoltar() {
+    armado = false;
+    $('#peek').classList.remove('on');
+    if (menuAberto()) $('#menu').click(); // igual a tocar fora: fecha o menu ou responde "Cancelar"
+    else {
+      const p = paineis().pop();
+      if (p) { const b = p.querySelector('.painel-topo .btn-ico'); if (b) b.click(); else fechar('#' + p.id); } // o mesmo botão "←" do painel
+    }
+    setTimeout(() => { if (algoAberto()) armar(); }, 0);
+  }
+  try { if (hist) hist.setChangeHandler(aoVoltar); else window.addEventListener('popstate', aoVoltar); } catch (e) { /* sem histórico */ }
+  const obs = new MutationObserver(() => {
+    document.documentElement.classList.toggle('travado', paineis().length > 0); // a lista de trás não rola com painel aberto
+    if (algoAberto()) armar();
+  });
+  [$('#menu')].concat(Array.prototype.slice.call(document.querySelectorAll('.painel'))).forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+})();
 
 function abrirMenu() {
   const m = $('#menu'), nav = $('#menuNav');
