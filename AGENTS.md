@@ -1,4 +1,4 @@
-# Regras para quem trabalha neste repositório (ChatGPT, Claude ou pessoa)
+# Regras para quem trabalha neste repositório (DeepSeek, Claude ou pessoa)
 
 Fonte única do código: este repositório, branch `main`. O app roda no Apps Script ligado à planilha `Matchbox_Colecao_Marco`, mas **não se edita mais no editor do Apps Script**: cada merge na `main` publica o conteúdo de `src/` por cima do que estiver lá (ver `docs/PUBLICACAO.md`).
 
@@ -11,9 +11,9 @@ O repositório é **público**. Nunca enviar chaves, tokens, IDs de pastas priva
 4. `git pull`.
 
 ## Durante
-- Branch próprio: `chatgpt/<assunto>` ou `claude/<assunto>`. Nada direto em `main`.
+- Branch próprio: `deepseek/<assunto>` ou `claude/<assunto>`. Nada direto em `main`.
 - Pull request para `main`; quem mescla é o Je. Mesclar = publicar para o Marco.
-- Exceção autorizada pelo Je (07/12/2026): o Claude pode mesclar um PR pequeno e de baixo risco, e somente depois de o Je dizer no chat "pode mesclar #N". Condições: conferência verde, teste no navegador simulado feito, PR sem conflito. Depois de mesclar, o Claude confere se a publicação ficou verde e registra a passagem no Trello. Sem esse aviso do Je, ninguém mescla. Mudanças grandes, que mexam em dados ou em permissões, continuam só com o Je. O ChatGPT nunca mescla.
+- Exceção autorizada pelo Je (07/12/2026): o Claude pode mesclar um PR pequeno e de baixo risco, e somente depois de o Je dizer no chat "pode mesclar #N". Condições: conferência verde, teste no navegador simulado feito, PR sem conflito. Depois de mesclar, o Claude confere se a publicação ficou verde e registra a passagem no Trello. Sem esse aviso do Je, ninguém mescla. Mudanças grandes, que mexam em dados ou em permissões, continuam só com o Je. O DeepSeek nunca mescla.
 - `node tools/check.mjs` precisa passar (o mesmo teste roda no PR).
 - Diga no PR o que não foi testado no app real.
 - Mudanças cirúrgicas: `src/Index.html` tem ~190 mil caracteres; edite só o trecho necessário, sem reformatar o arquivo.
@@ -40,3 +40,6 @@ Comentário no card: responsável, último passo, próximo passo, link do PR, o 
 
 ## Nunca enviar
 `.clasprc.json`, `.env`, senhas, tokens, chaves, dados ou fotos da coleção, arquivos gerados.
+
+## Sobre o DeepSeek (desde 30/12/2026)
+O ChatGPT saiu do fluxo. O DeepSeek não acessa este repositório nem o Trello: recebe a tarefa e os arquivos colados na mensagem, e o Claude faz o commit no branch `deepseek/<assunto>` e abre o PR. Os branches `chatgpt/` antigos ficam como histórico. Dados da COMP nunca vão para o DeepSeek.
