@@ -2620,17 +2620,20 @@ $('#fbConteudo').addEventListener('input', e => { if (e.target.id === 'fbRefinar
 function abrirInstalar() {
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const android = ['Abra o app no <b>Chrome</b> (o link que o Je enviou).', 'Toque nos <b>três pontinhos</b> no canto de cima, à direita.',
-    'Escolha <b>Adicionar à tela inicial</b> (ou <b>Criar atalho</b>). O Chrome não oferece “Instalar app” para este tipo de página; o atalho abre o app em tela cheia do mesmo jeito.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
+    'Escolha <b>Adicionar à tela inicial</b> (ou <b>Criar atalho</b>). Use este caminho só se o botão acima não aparecer.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
   const iphone = ['Abra o app no <b>Safari</b>.', 'Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).',
     'Escolha <b>Adicionar à Tela de Início</b>.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
   const passos = (t, l) => '<div class="secao"><h3>' + t + '</h3><ol class="passos-inst">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
   $('#iConteudo').innerHTML = '<div style="width:160px;height:160px;margin:6px auto 12px">' + logoSvg() + '</div>' +
     '<div class="foto-credito" style="text-align:center">O ícone do app: caixa amarela Matchbox com o carrinho.</div>' +
+    '<div class="secao" id="instSecao" hidden><h3>Instalar com o ícone</h3><div class="foto-credito">Abre uma página no Chrome. Nela, toque em “Instalar no celular”. Depois apague o atalho antigo.</div>' +
+    '<div class="acoes"><a class="btn prim" id="instLink" style="text-align:center;text-decoration:none" target="_blank" rel="noopener">Instalar com o ícone</a></div></div>' +
     (ios ? passos('No iPhone', iphone) + passos('No Android', android) : passos('No celular Android', android) + passos('No iPhone', iphone)) +
     '<div class="secao"><h3>Guardar a imagem do ícone</h3><div class="foto-credito">Para usar como papel de parede, figurinha ou num atalho personalizado.</div>' +
     '<div class="acoes"><a class="btn prim" id="baixarIcone" style="text-align:center;text-decoration:none" download="Matchbox-icone.png" href="#">Baixar ícone (PNG)</a></div>' +
     '<div class="foto-credito">Se o botão não baixar, toque e segure a imagem abaixo e escolha “Salvar imagem”.</div><img id="iconePng" class="icone-grande" alt="Ícone Matchbox" hidden></div>';
   abrir('#pInstalar');
+  if (!ios) api('getLinkInstalar').then(u => { if (u) { $('#instLink').href = u; $('#instSecao').hidden = false; } }).catch(() => {});
   api('getIconeData').then(d => { $('#baixarIcone').href = d; const im = $('#iconePng'); im.src = d; im.hidden = false; }).catch(() => {});
 }
 

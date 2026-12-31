@@ -11,7 +11,8 @@ const APP = {
   FIRST: 4,
   TECH_COL: 25, // coluna Y
   TZ: 'America/Sao_Paulo',
-  BACKUP_DIAS: 30
+  BACKUP_DIAS: 30,
+  INSTALAR: 'https://jesimiel-sales.github.io/colecao/' // página que instala o app com o ícone
 };
 
 // Mapa de colunas (1 = A). Campos técnicos ficam a partir da coluna Y em ambas as abas.
@@ -58,8 +59,7 @@ function doGet(e) {
     .setTitle(APP.NOME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .addMetaTag('apple-mobile-web-app-capable', 'yes');
-  const icone = PropertiesService.getScriptProperties().getProperty('ICONE_URL');
-  if (icone) { try { out.setFaviconUrl(icone); } catch (err) { /* ícone opcional */ } }
+  try { out.setFaviconUrl(APP.INSTALAR + 'icones/512.png'); } catch (err) { /* ícone opcional */ }
   return out;
 }
 
@@ -77,7 +77,7 @@ function diagnostico() {
     if (ids <= 0) throw new Error('nenhum ID na coluna Y — a planilha usada é a Matchbox_Colecao_Marco gerada pelo projeto?');
     return 'última linha com ID: ' + last + ' (' + sh.getRange(APP.HDR_ROW, APP.TECH_COL).getValue() + ')';
   }));
-  ok('Ícone do app (favicon)', () => { const u = PropertiesService.getScriptProperties().getProperty('ICONE_URL'); if (!u) throw new Error('não publicado: rode instalarIcone no editor (ou o menu da planilha: Publicar ícone do app)'); return u; });
+  ok('Ícone do app (favicon)', () => { const u = APP.INSTALAR + 'icones/512.png', c = UrlFetchApp.fetch(u, { muteHttpExceptions: true }).getResponseCode(); if (c !== 200) throw new Error('o ícone não abriu (código ' + c + '): ' + u); return u; });
   ['Index'].forEach(f => ok('Arquivo HTML ' + f, () => HtmlService.createHtmlOutputFromFile(f).getContent().length + ' caracteres'));
   ok('Página montada', () => HtmlService.createTemplateFromFile('Index').evaluate().getContent().length + ' caracteres');
   ok('getData', () => { const t0 = Date.now(), s = getData(); const d = JSON.parse(s);
@@ -102,7 +102,6 @@ function onOpen() {
     .addItem('Gerar planilha da coleção (cópia limpa)', 'gerarPlanilhaPeloMenu')
     .addSeparator()
     .addItem('Configurar reconhecimento por foto (chave Gemini)…', 'configurarReconhecimento')
-    .addItem('Publicar ícone do app', 'instalarIcone')
     .addItem('Atualizar dados (metadados) de todas as fotos', 'atualizarMetadadosFotos')
     .addToUi();
 }
@@ -429,7 +428,6 @@ function instalar() {
   PropertiesService.getScriptProperties().setProperty('SS_ID', ss_().getId());
   folder_('pasta_fotos_id', 'Matchbox • Fotos da coleção');
   folder_('pasta_backup_id', 'Matchbox • Backups');
-  try { instalarIcone(true); } catch (err) { /* ícone é opcional */ }
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'backupDiario').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('backupDiario').timeBased().everyDays(1).atHour(3).inTimezone(APP.TZ).create();
   PropertiesService.getScriptProperties().setProperty('gatilho_backup', new Date().toISOString());
@@ -619,22 +617,13 @@ function corrigirIntegridadeApp() { return JSON.stringify(verificarIntegridade(t
 
 /* ---------------------------------------------------------------- ícone do app */
 
-/** Publica o ícone (PNG embutido em ICONE_PNG_B64) no Drive, com link público, e usa como favicon do app. */
-function instalarIcone(silencioso) {
-  const props = PropertiesService.getScriptProperties();
-  let id = props.getProperty('ICONE_ID'), file = null;
-  if (id) { try { file = DriveApp.getFileById(id); if (file.isTrashed()) file = null; } catch (e) { file = null; } }
-  if (!file) {
-    const blob = Utilities.newBlob(Utilities.base64Decode(ICONE_PNG_B64), 'image/png', 'Matchbox App - icone.png');
-    file = folder_('pasta_fotos_id', 'Matchbox • Fotos da coleção').createFile(blob);
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    id = file.getId();
-  }
-  const url = 'https://lh3.googleusercontent.com/d/' + id + '=s512#icone.png';
-  props.setProperty('ICONE_ID', id); props.setProperty('ICONE_URL', url);
-  if (!silencioso) avisar_('Ícone publicado. Ele aparece na aba do navegador e ao adicionar o app à tela inicial.');
-  return url;
+/** Link da página de instalação. O id da implantação vai depois do #, que não é enviado ao servidor da página. */
+function getLinkInstalar() {
+  const m = String(ScriptApp.getService().getUrl() || '').match(/\/s\/(AKfycb[\w-]+)\/exec/);
+  return m ? APP.INSTALAR + '#' + m[1] : '';
 }
+
+function getIconeData() { return 'data:image/png;base64,' + ICONE_PNG_B64; }
 
 /* ---------------------------------------------------------------- reconhecimento por foto (Gemini) */
 
@@ -657,8 +646,6 @@ function configurarReconhecimento() {
   p.setProperty('GEMINI_API_KEY', chave);
   ui.alert('Pronto. O botão da câmera na busca do app já reconhece miniaturas por foto.');
 }
-
-function getIconeData() { return 'data:image/png;base64,' + ICONE_PNG_B64; }
 
 function iaDisponivel() { return !!iaCfg_().chave; }
 
