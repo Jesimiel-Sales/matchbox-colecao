@@ -357,10 +357,13 @@ function cfgSet_(k, v) {
 }
 function folder_(key, nome) {
   const id = cfgGet_(key);
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* recria */ } }
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* sem acesso, apagada ou falha do Drive */ } }
+  /* só o dono enxerga a pasta da planilha. Uma conta convidada criaria a pasta no Drive dela e trocaria o
+     endereço para todos; a de fotos não se troca nunca sozinha, porque as fotos antigas ficariam para trás */
   const parent = DriveApp.getFileById(ss_().getId()).getParents();
-  const base = parent.hasNext() ? parent.next() : DriveApp.getRootFolder();
-  const f = base.createFolder(nome);
+  if (!parent.hasNext() || (id && key === 'pasta_fotos_id'))
+    throw new Error('Esta conta do Google não tem acesso à pasta "' + nome + '". Entre com a conta de sempre ou peça ao Je para liberar.');
+  const f = parent.next().createFolder(nome);
   cfgSet_(key, f.getId());
   return f;
 }
@@ -378,20 +381,22 @@ function uploadPhoto(name, id, dataUrl) {
   const blob = Utilities.newBlob(bytes, 'image/jpeg', nomeFoto_(item0, stamp));
   const file = folder.createFile(blob);
   try { file.setDescription(descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
+  let gravada = false;
   try {
     return withLock_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
-    if (!row) { file.setTrashed(true); throw new Error('Item não encontrado: ' + id); }
+    if (!row) throw new Error('Item não encontrado: ' + id);
     const cell = sh.getRange(row, APP.TECH_COL + 2);
     const list = String(cell.getValue() || '').split(';').filter(String);
     list.push(file.getId());
     cell.setValue(list.join(';'));
-    log_('foto+', name, null, { id: id, foto: file.getId() });
+    gravada = true;
+    try { log_('foto+', name, null, { id: id, foto: file.getId() }); } catch (e) { console.warn('registro: ' + e.message); }
     return list.join(';');
   }, 90000);
   } catch (e) {
-    /* não conseguiu a trava: nada foi gravado na planilha, então a foto não pode ficar solta no Drive */
-    if (/ocupada/i.test(e && e.message)) { try { file.setTrashed(true); } catch (x) { /* já removida */ } }
+    /* nada foi gravado na planilha, então a foto não pode ficar solta no Drive */
+    if (!gravada) { try { file.setTrashed(true); } catch (x) { /* já removida */ } }
     throw e;
   }
 }

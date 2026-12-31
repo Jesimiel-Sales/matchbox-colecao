@@ -12,7 +12,7 @@ As telas são as de `src/Index.html`. `tools/montar.mjs` gera, a partir delas:
 | `app/ponte.js` | Substitui o `google.script`: dados e fotos guardados no aparelho |
 | `app/config.js` | Id da implantação do servidor |
 
-Conferir: `node tools/check.mjs && node tools/montar.mjs && node testes/servidor.mjs && node testes/aplicativo.mjs`
+Conferir: `node tools/check.mjs && node tools/montar.mjs && node testes/servidor.mjs && node testes/fotos.mjs && node testes/aplicativo.mjs`
 
 ## Etapas
 1. **Consulta** (esta): catálogo, fichas e fotos, também sem internet para o que já foi visto.

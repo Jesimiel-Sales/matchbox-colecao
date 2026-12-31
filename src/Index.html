@@ -1515,20 +1515,20 @@ function salvarEditor() {
   E.enviando = true;
   const dados = renderEditor(E, 1600).canvas.toDataURL('image/jpeg', 0.88), c = E.ctx, it = c.it;
   toast('Enviando foto…');
-  let p = api('uploadPhoto', c.aba, it.id, dados).then(l => { it.fotos = l; });
+  /* c.nova: a foto já subiu numa tentativa anterior e só faltou remover a antiga */
+  let p = c.nova ? Promise.resolve() : api('uploadPhoto', c.aba, it.id, dados).then(l => { it.fotos = l; if (c.substituir) c.nova = true; });
   if (c.substituir) {
     const era = principalMarco(it) === c.substituir && capaInfo(it).k !== 'ref';
     p = p.then(() => api('removePhoto', c.aba, it.id, c.substituir)).then(l => {
-      it.fotos = l;
-      if (era) { const nova = fotosMarco(it).slice(-1)[0]; it.capa = nova || ''; return api('setCapa', c.aba, it.id, it.capa); }
+      it.fotos = l; c.substituir = null; c.nova = false;
+      if (era) { const nova = fotosMarco(it).slice(-1)[0]; it.capa = nova || ''; return api('setCapa', c.aba, it.id, it.capa).catch(() => {}); /* a troca já foi feita; sem capa, vale a primeira foto */ }
     });
-    c.substituir = null;
   }
   p.then(() => {
     toast('Foto salva na coleção'); E.enviando = false; S.selFoto = 0;
     atualizarConquistas(c.aba);
     if (S.atual === it) renderDetalhe(); renderLista(); proximoEditor();
-  }).catch(err => { E.enviando = false; toast('Falha ao enviar a foto: ' + err.message, true); });
+  }).catch(err => { E.enviando = false; toast((c.nova ? 'A foto nova foi salva, mas a antiga não saiu. Toque em salvar de novo: ' : 'Falha ao enviar a foto: ') + err.message, true); });
 }
 
 /* ---------- enquadramento automático das miniaturas (fotos já tiradas) */
