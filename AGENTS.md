@@ -26,6 +26,7 @@ O repositório é **público**. Nunca enviar chaves, tokens, IDs de pastas priva
 | `src/Index.html` | O app inteiro (HTML, CSS e JS num arquivo só, servido por `doGet`) |
 | `src/Styles.html`, `src/App.html` | Sobras de versões antigas, não são incluídos pelo `Index.html` |
 | `src/appsscript.json` | Manifesto: executa como o usuário que acessa |
+| `app/`, `api/`, `tools/montar.mjs` | Aplicativo instalável e servidor dele, montados a partir de `src/` (ver `docs/APLICATIVO.md`) |
 
 ## UI e UX
 Use as skills em `.claude/skills/`:

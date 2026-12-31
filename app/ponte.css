@@ -1,0 +1,9 @@
+/* Etapa 1: só consulta. Esconde o que grava na planilha; o servidor também recusa. */
+#fab,#dEditar,#btnCam,#statusSeg,.estrela,.pr-add,.tarja .bts,.acoes-foto,.bamca-sub-op .btn,
+[data-m=seguranca],[data-m=lixeira],[data-m=gerar],[data-m=instalar],
+[data-acao=addFoto],[data-acao=duplicar],[data-acao=excluir]{display:none!important}
+.acoes:empty{display:none}
+#mbxFaixa{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:#16348A;color:#fff;font:600 16px/1.35 'Source Sans 3',system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#mbxFaixa[hidden]{display:none}#mbxFaixa span{flex:1}
+#mbxFaixa button{min-height:48px;padding:0 16px;border:0;border-radius:8px;background:#F5C400;color:#16348A;font:700 16px 'Source Sans 3',system-ui,sans-serif}
+#mbxFaixa button[hidden]{display:none}#mbxFaixa button:focus-visible{outline:3px solid #fff}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Matchbox</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'unsafe-inline';img-src 'self';connect-src 'self' https://script.google.com https://script.googleusercontent.com;manifest-src 'self';worker-src 'self';form-action 'self';base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#F5C400">
+<meta name="apple-mobile-web-app-title" content="Matchbox">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icones/192.png"><link rel="apple-touch-icon" href="icones/apple-180.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#F5C400;color:#1B1B1B;font:18px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:400px;text-align:center}
+img{width:160px;height:160px;display:block;margin:0 auto 16px}
+h1{font-size:26px;line-height:1.2;color:#16348A;margin:0 0 8px}p{margin:0 0 16px}
+label{display:block;text-align:left;font-weight:700}
+input{display:block;width:100%;min-height:56px;margin-top:4px;padding:0 14px;border:2px solid #16348A;border-radius:10px;background:#fff;color:#1B1B1B;font:20px system-ui,sans-serif}
+#codigo{text-align:center;letter-spacing:4px}
+button{display:block;width:100%;min-height:56px;margin:12px 0;border:2px solid #16348A;border-radius:10px;background:#fff;color:#16348A;font:700 18px system-ui,sans-serif}
+button.prim{background:#16348A;color:#F5C400}button:disabled{opacity:.6}:is(button,input):focus-visible{outline:3px solid #1B1B1B;outline-offset:3px}
+ol{text-align:left;padding-left:24px;margin:0 0 16px}
+</style></head><body><main>
+<img src="icones/512.png" alt="Caixa amarela Matchbox com um carrinho azul">
+<h1 id="titulo">Matchbox</h1><p id="texto" role="status">Abrindo a coleção...</p>
+<form id="fEmail" hidden><label>Seu e-mail<input id="email" type="email" autocomplete="email" required></label><button class="prim">Receber o código</button></form>
+<form id="fCodigo" hidden><label>Código do e-mail<input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="11" required></label><button class="prim">Entrar</button><button type="button" id="outro">Usar outro e-mail</button></form>
+<button class="prim" id="aceitar" hidden>Entrar</button>
+<button class="prim" id="instalar" hidden>Instalar no celular</button>
+<ol id="passos" hidden><li>Toque nos <b>três pontinhos</b> do Chrome.</li><li>Escolha <b>Adicionar à tela inicial</b>.</li><li>Toque em <b>Instalar</b>.</li></ol>
+<button id="abrir" hidden>Abrir a coleção</button>
+</main><script src="config.js"></script><script src="comum.js"></script><script src="entrada.js"></script></body></html>

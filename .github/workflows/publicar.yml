@@ -4,10 +4,10 @@ name: Conferir e publicar
 
 on:
   pull_request:
-    paths: ['src/**', 'tools/**', '.github/workflows/**']
+    paths: ['src/**', 'api/**', 'app/**', 'testes/**', 'tools/**', '.github/workflows/**']
   push:
     branches: [main]
-    paths: ['src/**']
+    paths: ['src/**', 'api/**']
   workflow_dispatch:
 
 concurrency:
@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node tools/check.mjs
+      - run: node tools/montar.mjs && node testes/servidor.mjs
 
   publicar:
     needs: conferir
@@ -52,6 +53,34 @@ jobs:
         run: |
           DESC="$(git log -1 --format='%h %s' | cut -c1-90)"
           clasp deploy -i "$DEPLOYMENT_ID" -d "$DESC"
+      - name: Limpar credencial
+        if: always()
+        run: rm -f ~/.clasprc.json
+
+  # Servidor do aplicativo instalável (docs/APLICATIVO.md). Sem os segredos, não faz nada.
+  publicar-servidor:
+    needs: conferir
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      API_SCRIPT_ID: ${{ secrets.API_SCRIPT_ID }}
+      API_DEPLOYMENT_ID: ${{ secrets.API_DEPLOYMENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Montar e publicar
+        if: env.API_SCRIPT_ID != '' && env.API_DEPLOYMENT_ID != ''
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          node tools/montar.mjs
+          cd dist/api
+          printf '{"scriptId":"%s","rootDir":"."}' "$API_SCRIPT_ID" > .clasp.json
+          clasp push -f
+          clasp deploy -i "$API_DEPLOYMENT_ID" -d "$(git log -1 --format='%h %s' | cut -c1-90)"
       - name: Limpar credencial
         if: always()
         run: rm -f ~/.clasprc.json
