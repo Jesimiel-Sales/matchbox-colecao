@@ -49,7 +49,8 @@ await p.waitForURL('**/app.html'); await pronto(p);
 assert.equal(await p.textContent('#qtdLesney'), '(40)');
 await p.waitForFunction(() => [...document.querySelectorAll('#lista img')].filter(i => i.src.startsWith('data:')).length > 3);
 await p.waitForFunction(() => document.querySelector('#diaFoto').src.startsWith('data:'), null, { timeout: 10000 }); // Carrinho do dia
-const grupos = pedidos.filter(x => x.acao === 'fotos'), ids = grupos.flatMap(x => x.ids);
+const grupos = pedidos.filter(x => x.acao === 'fotos'), ids = grupos.flatMap(x => x.ids.map(id => id + (x.mini ? ' mini' : '')));
+assert.ok(grupos.some(x => x.mini), 'a lista pede miniaturas');
 assert.equal(new Set(ids).size, ids.length, 'nenhuma foto pedida duas vezes'); assert.ok(grupos.some(x => x.ids.length > 1), 'fotos em grupos');
 await p.waitForTimeout(1500); await foto(p, '3-colecao');
 

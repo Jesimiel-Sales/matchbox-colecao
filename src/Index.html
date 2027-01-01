@@ -757,8 +757,10 @@ window.__imgFalhou = function (img) {
   if (img.dataset.orig && !img.dataset.tentouOrig) { img.dataset.tentouOrig = '1'; img.src = img.dataset.orig; img.dataset.src = img.dataset.orig; return; }
   if (img.dataset.tentou) return; img.dataset.tentou = '1';
   const drive = img.dataset.drive, url = img.dataset.src || img.src;
-  const p = drive ? api('getDrivePhoto', drive, 800) : api('getImageData', url);
-  p.then(d => { img.src = d; }).catch(() => { img.replaceWith(Object.assign(document.createElement('span'), { className: 'sem', textContent: '?' })); });
+  const mini = drive && !!img.closest('#lista,.tira,.bola'); let pronta = false;
+  if (drive && !mini) api('getDrivePhoto', drive, 1).then(d => { if (!pronta && d) img.src = d; }).catch(() => {}); // a miniatura guardada aparece na hora, enquanto a grande chega
+  const p = drive ? api('getDrivePhoto', drive, mini ? 400 : 800) : api('getImageData', url);
+  p.then(d => { pronta = true; img.src = d; }).catch(() => { img.replaceWith(Object.assign(document.createElement('span'), { className: 'sem', textContent: '?' })); });
 };
 function imgTag(src, extra) {
   return '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-src="' + esc(src) + '" ' + (extra || '') + ' onerror="__imgFalhou(this)" alt="">';
