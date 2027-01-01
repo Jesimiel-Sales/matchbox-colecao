@@ -14,8 +14,9 @@ const site = createServer((q, r) => {
   if (!existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'Content-Type': tipos[n.split('.').pop()] });
   r.end(n === 'config.js' ? `self.MBX={api:'${comApi ? API : ''}'}` : readFileSync(f));
-}).listen(8124, '127.0.0.1');
-const U = 'http://127.0.0.1:8124/colecao/';
+}).listen(0, '127.0.0.1');
+await new Promise(ok => site.listening ? ok() : site.once('listening', ok));
+const U = `http://127.0.0.1:${site.address().port}/colecao/`;
 const b = await chromium.launch(), erros = [], pedidos = [];
 let fora = false, perder = '';
 rodar('ligarGravacao');

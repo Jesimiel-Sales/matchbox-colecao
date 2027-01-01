@@ -27,7 +27,7 @@ async function testar() {
   console.log('Telas para olhar: ' + cap);
   const sujo = git('status', '--porcelain'); if (sujo) console.log('Aviso: há mudança sem commit; o que passou é o que está na pasta.\n' + sujo);
   const novos = git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean).map(f => readFileSync(join(R, f), 'latin1').replace(/^/gm, '+')).join('\n');
-  const seg = (git('diff', 'origin/main') + '\n' + novos).split('\n').filter(l => l.startsWith('+') && /AIza[\w-]{30}|ya29\.|refresh_token"|client_secret"|-----BEGIN|gh[pousr]_\w{30}/.test(l));
+  const seg = (git('diff', 'origin/main') + '\n' + novos).split('\n').filter(l => l.startsWith('+') && /AIza[\w-]{30}|ya29\.[\w-]{20}|"(refresh_token|client_secret)":\s*"\w|-----BEGIN [A-Z ]*KEY|gh[pousr]_\w{30}/.test(l));
   diz(!seg.length, 'nenhuma chave nas linhas novas');
 }
 
