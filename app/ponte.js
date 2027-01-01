@@ -3,7 +3,7 @@
 (() => {
   if (!MBX.api || !MBX.token()) { location.replace('./'); return; }
   const GRAVAR = ['saveItem', 'deleteItem', 'restoreItem', 'setFotoRef', 'uploadPhoto', 'removePhoto', 'setCapa', 'setProcura', 'backupAgora', 'corrigirIntegridadeApp', 'restaurarBackupApp', 'gerarPlanilha'];
-  const GUARDAR = ['getData', 'getListaMack', 'getReferenceJson', 'getBamca'], MAX_FOTOS = 800;
+  const GUARDAR = ['getData', 'getListaMack', 'getReferenceJson', 'getBamca'];
   const sair = () => MBX.esquecer().then(() => location.replace('./'));
   const pedir = corpo => MBX.servidor(corpo).catch(e => { if (e.login) sair(); throw e; });
 
@@ -64,33 +64,56 @@
     return r;
   }
 
-  /* ---- fotos da coleção: em grupos, com login, guardadas no aparelho ---- */
-  let fila = new Map(), relogio, ativos = 0;
+  /* ---- fotos da coleção: em grupos, com login, guardadas no aparelho. Miniatura (400 px) para as listas e grande (800 px) para a ficha ---- */
+  const filas = { mini: new Map(), grande: new Map() }, GRUPO = { mini: 24, grande: 6 };
+  let relogio, ativos = 0;
   const pendentes = new Map();
   function rodarFila() {
     clearTimeout(relogio); relogio = 0;
-    while (ativos < 3 && fila.size) {
-      const grupo = [...fila].slice(0, 6); grupo.forEach(([id]) => fila.delete(id)); ativos++;
-      pedir({ acao: 'fotos', ids: grupo.map(x => x[0]) }).then(j => grupo.forEach(([id, p]) => {
+    while (ativos < 4 && (filas.grande.size || filas.mini.size)) {
+      const tipo = filas.grande.size ? 'grande' : 'mini', fila = filas[tipo], grupo = [...fila].slice(0, GRUPO[tipo]); grupo.forEach(([id]) => fila.delete(id)); ativos++;
+      pedir({ acao: 'fotos', ids: grupo.map(x => x[0]), mini: tipo === 'mini' }).then(j => grupo.forEach(([id, p]) => {
         if (!j.r[id]) return p.no(new Error('Foto indisponível.'));
-        MBX.gravar('fotos', id, { v: j.r[id], uso: Date.now() }); p.ok(j.r[id]);
+        MBX.gravar('fotos', chave(id, tipo), { v: j.r[id], uso: Date.now() }); p.ok(j.r[id]);
       }), e => grupo.forEach(([, p]) => p.no(e))).finally(() => { ativos--; rodarFila(); });
     }
   }
-  function foto(id) {
-    if (pendentes.has(id)) return pendentes.get(id);
-    const p = MBX.ler('fotos', id).then(g => {
-      if (g) { MBX.gravar('fotos', id, { v: g.v, uso: Date.now() }); return g.v; }
-      return new Promise((ok, no) => { fila.set(id, { ok, no }); relogio = relogio || setTimeout(rodarFila, 60); });
-    }).finally(() => pendentes.delete(id));
-    pendentes.set(id, p);
+  const chave = (id, tipo) => tipo === 'mini' ? 'm:' + id : id;
+  const guardada = async (id, tipo) => {
+    const k = chave(id, tipo), g = await MBX.ler('fotos', k);
+    if (g && Date.now() - g.uso > 864e5) MBX.gravar('fotos', k, { v: g.v, uso: Date.now() });
+    return g && g.v;
+  };
+  function foto(id, tipo = 'grande') {
+    const k = chave(id, tipo);
+    if (pendentes.has(k)) return pendentes.get(k);
+    const p = guardada(id, tipo).then(v => v || (tipo === 'mini' ? guardada(id, 'grande') : null)).then(v => v || new Promise((ok, no) => {
+      filas[tipo].set(id, { ok, no }); relogio = relogio || setTimeout(rodarFila, 40);
+    })).catch(async e => { const v = e.rede && tipo === 'grande' && await guardada(id, 'mini'); if (v) return v; throw e; }).finally(() => pendentes.delete(k));
+    pendentes.set(k, p);
     return p;
   }
-  /** Mantém as fotos vistas por último. */
-  const limpar = () => MBX.pedir('fotos', 'readwrite', s => {
-    const n = s.count();
-    n.onsuccess = () => { let sobra = n.result - MAX_FOTOS; if (sobra > 0) s.index('uso').openCursor().onsuccess = e => { const c = e.target.result; if (c && sobra-- > 0) { c.delete(); c.continue(); } }; };
+  /** Mantém as fotos vistas por último: todas as miniaturas cabem; das grandes, as 300 mais recentes. */
+  const MAX_FOTOS = { mini: 6000, grande: 300 };
+  const limpar = () => MBX.pedir('fotos', 'readonly', s => s.index('uso').getAllKeys()).then(ks => {
+    const g = ks.filter(k => !String(k).startsWith('m:')), m = ks.filter(k => String(k).startsWith('m:'));
+    const fora = [...g.slice(0, Math.max(0, g.length - MAX_FOTOS.grande)), ...m.slice(0, Math.max(0, m.length - MAX_FOTOS.mini))];
+    if (fora.length) return MBX.pedir('fotos', 'readwrite', s => { fora.forEach(k => s.delete(k)); });
   }).catch(() => {});
+  /** No Wi-Fi, com o aplicativo aberto e parado, adianta as miniaturas que faltam: as listas passam a abrir na hora e sem internet. */
+  async function adiantar() {
+    const r = navigator.connection;
+    if (document.hidden || !navigator.onLine || (r && (r.saveData || r.type === 'cellular'))) return setTimeout(adiantar, 60000);
+    const S = window.__matchbox; if (!S || !S.items) return setTimeout(adiantar, 20000);
+    if (ativos || filas.mini.size) return setTimeout(adiantar, 3000);
+    const tem = new Set(await MBX.pedir('fotos', 'readonly', s => s.getAllKeys()).catch(() => [])), faltam = [];
+    for (const it of Object.values(S.items).flat()) { const id = String(it.fotos || '').split(';')[0]; if (id && !tem.has('m:' + id) && !tem.has(id) && !recusadas.has(id)) { faltam.push(id); if (faltam.length === 24) break; } }
+    if (!faltam.length) return;
+    const ok = await Promise.allSettled(faltam.map(id => foto(id, 'mini')));
+    ok.forEach((x, i) => { if (x.status === 'rejected' && !x.reason?.rede) recusadas.add(faltam[i]); });
+    setTimeout(adiantar, ok.every(x => x.status === 'rejected') ? 60000 : 2500);
+  }
+  const recusadas = new Set();
 
   // imagens do Drive sem tratamento de erro próprio (Carrinho do dia e prévia)
   document.addEventListener('error', e => {
@@ -103,6 +126,8 @@
   /* ---- google.script ---- */
   async function chamar(fn, args) {
     if (fn === 'getDrivePhoto') {
+      if (args[1] === 1) return guardada(args[0], 'mini'); // só o que já está no aparelho
+      if (args[1] <= 400) return foto(args[0], 'mini');
       if (!(args[1] > 1000)) return foto(args[0]);
       return pedir({ acao: 'chamar', fn, args }).then(j => j.r, e => { if (e.rede) return foto(args[0]); throw e; });
     }
@@ -134,5 +159,5 @@
     });
   });
   navigator.serviceWorker?.register('sw.js').catch(() => {});
-  setTimeout(limpar, 20000);
+  setTimeout(limpar, 20000); setTimeout(adiantar, 15000);
 })();

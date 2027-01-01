@@ -11,7 +11,7 @@
  *   CONVITE_PARA  opcional: e-mail de quem vai entrar por convite (ver gerarConvite)
  */
 
-const ACESSO = { CODIGO_MIN: 10, TENTATIVAS: 5, ENVIOS: 3, SESSAO_DIAS: 180, CONVITE_H: 24, APARELHOS: 5, FOTOS: 6 };
+const ACESSO = { CODIGO_MIN: 10, TENTATIVAS: 5, ENVIOS: 3, SESSAO_DIAS: 180, CONVITE_H: 24, APARELHOS: 5, FOTOS: 6, MINIATURAS: 24 };
 const LEITURA = {
   getData: a => getData(),
   getListaMack: a => getListaMack(),
@@ -59,7 +59,7 @@ function doPost(e) {
       const s = sessao_(p.token);
       if (!s) r = { erro: 'Entre de novo no aplicativo.', login: true };
       else if (p.acao === 'sair') { props_().deleteProperty(s.chave); r = { ok: true }; }
-      else if (p.acao === 'fotos') r = { ok: true, r: fotos_(p.ids) };
+      else if (p.acao === 'fotos') r = { ok: true, r: fotos_(p.ids, p.mini === true) };
       else if (p.acao === 'chamar' && Object.prototype.hasOwnProperty.call(LEITURA, p.fn)) r = { ok: true, r: LEITURA[p.fn](Array.isArray(p.args) ? p.args : []) };
       else if (p.acao === 'chamar' && Object.prototype.hasOwnProperty.call(GRAVACAO, p.fn)) r = { ok: true, r: umaVez_(s.email, p.pedido, () => GRAVACAO[p.fn](Array.isArray(p.args) ? p.args : [])) };
       else r = { erro: 'O aplicativo não tem esta função.' };
@@ -183,10 +183,16 @@ function idsDeFotos_() {
 
 /** O script roda como o dono: sem esta conferência, daria para pedir qualquer arquivo do Drive dele. */
 function fotosPermitidas_(ids) {
-  const c = CacheService.getScriptCache(), hit = c.get('ids_fotos');
-  if (hit) { const m = JSON.parse(hit); if (ids.every(id => m.indexOf(id) >= 0)) return; }
-  const m = idsDeFotos_(), txt = JSON.stringify(Object.keys(m));
-  if (txt.length < 95000) c.put('ids_fotos', txt, 3600);
+  // cada entrada do cache aceita 100 KB: a lista vai em partes, para continuar cabendo com a coleção crescendo
+  const c = CacheService.getScriptCache(), n = Number(c.get('ids_fotos') || 0);
+  if (n) {
+    const m = new Set();
+    for (let i = 0; i < n; i++) String(c.get('ids_fotos' + i) || '').split(' ').forEach(id => m.add(id));
+    if (ids.every(id => typeof id === 'string' && id && m.has(id))) return;
+  }
+  const m = idsDeFotos_(), lista = Object.keys(m), partes = Math.ceil(lista.length / 1500);
+  for (let i = 0; i < partes; i++) c.put('ids_fotos' + i, lista.slice(i * 1500, (i + 1) * 1500).join(' '), 3600);
+  c.put('ids_fotos', String(partes), 3600);
   if (!ids.every(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(m, id))) throw falha_('Foto fora da coleção.');
 }
 
@@ -287,14 +293,14 @@ function ligarGravacao() { withLock_(() => cfgSet_('gravar_em', 'novo')); confer
 function desligarGravacao() { withLock_(() => cfgSet_('gravar_em', 'antigo')); conferir(); }
 
 /** Várias fotos reduzidas (800 px) num pedido só. Devolve { id: data URL ou null }. */
-function fotos_(ids) {
-  ids = Array.isArray(ids) ? ids.slice(0, ACESSO.FOTOS) : [];
+function fotos_(ids, mini) {
+  ids = Array.isArray(ids) ? ids.slice(0, mini ? ACESSO.MINIATURAS : ACESSO.FOTOS) : [];
   if (!ids.length) return {};
   fotosPermitidas_(ids);
   const auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, out = {};
   let rs = [];
   try {
-    rs = UrlFetchApp.fetchAll(ids.map(id => ({ url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w800', headers: auth, muteHttpExceptions: true })));
+    rs = UrlFetchApp.fetchAll(ids.map(id => ({ url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (mini ? 400 : 800), headers: auth, muteHttpExceptions: true })));
   } catch (e) { /* cai no arquivo original */ }
   ids.forEach((id, i) => {
     try {

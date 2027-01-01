@@ -126,6 +126,17 @@ assert.equal(chamar(token, 'getListaMack').login, true, 'o aparelho mais antigo 
 assert.ok(chamar(novos[5], 'getListaMack').ok);
 falso.agora += 100 * DIA; assert.ok(chamar(novos[5], 'getListaMack').ok); falso.agora += 100 * DIA; assert.ok(chamar(novos[5], 'getListaMack').ok, 'uso renova o prazo');
 assert.equal(chamar(novos[4], 'getListaMack').login, true, 'sem uso por 180 dias, vence');
+// coleção grande: a lista de fotos permitidas passa de 100 KB e mesmo assim fica no cache, em partes que cabem
+{
+  const t = novos[5]; falso.cache.delete('ids_fotos'); const muitas = Array.from({ length: 4000 }, (_, i) => 'x'.repeat(28) + String(i).padStart(5, '0'));
+  const antes = falso.abas.Lesney.v[3][26]; falso.abas.Lesney.v[3][26] = muitas.join(';');
+  const mini = p('fotos', { token: t, ids: muitas.slice(-30), mini: true }).r; assert.equal(Object.keys(mini).length, 24, 'miniaturas em grupos de 24'); assert.match(falso.pedidos.at(-1).url, /sz=w400$/);
+  for (const [k, v] of falso.cache) if (k.startsWith('ids_fotos')) assert.ok(v.length < 100000, k + ' não cabe no cache');
+  falso.abas.Lesney.v[3][26] = ''; assert.ok(p('fotos', { token: t, ids: [muitas[0], muitas[3999]] }).ok, 'não relê a planilha a cada grupo');
+  falso.abas.Lesney.v[3][26] = antes;
+  assert.equal(p('fotos', { token: t, ids: ['documento-particular'] }).erro, 'Foto fora da coleção.'); assert.equal(p('fotos', { token: t, ids: [''] }).erro, 'Foto fora da coleção.');
+}
 falso.props.USUARIOS = 'je@exemplo.com'; assert.equal(chamar(novos[5], 'getListaMack').login, true, 'fora da lista perde o acesso na hora');
 falso.props.USUARIOS = 'marco@exemplo.com'; rodar('conferir'); assert.match(falso.registro.at(-4), /40 Lesney, 1 Superfast/);
+
 console.log('Servidor: todos os testes passaram.');
