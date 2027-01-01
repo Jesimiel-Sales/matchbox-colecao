@@ -379,6 +379,7 @@ body.realce .tile img,body.realce .thumb img,body.realce .exemplares .bola img,b
 .ed-grupo{margin:12px 0 4px;font-family:var(--cond);color:var(--azul);font-size:14px;letter-spacing:.5px;text-transform:uppercase}
 .ed-ops{display:flex;flex-wrap:wrap;gap:10px}
 .ed-ops button{border:2px solid var(--azul);background:#fff;color:var(--azul);border-radius:999px;padding:10px 14px;min-height:44px;font-family:var(--cond);font-size:15px}
+.ed-setas{display:grid;grid-template-columns:1fr 1fr}
 .ed-ops button.on{background:var(--azul);color:var(--amarelo)}
 .ed-dica{font-size:15px;color:var(--cinza);margin-top:6px}
 /* valores */
@@ -736,7 +737,7 @@ function capa(it, w) {
     return { tipo: fm.length || refInfo(it.fotoRef).varia ? 'var' : 'modelo', html: imgTag(refSrc(it.fotoRef, w), 'data-orig="' + esc(refInfo(it.fotoRef).url) + '"') };
   if (fm.length) {
     const id = principalMarco(it), crop = ci.k === id ? ci.crop : null;
-    if (ci.k !== id) agendarEnquadre(it, id);
+    if (ci.k !== id || String(it.capa).indexOf('|') < 0) agendarEnquadre(it, id); // foto trocada ou escolhida ainda sem enquadramento
     const amplia = crop ? 1 / Math.max(.25, Math.min(crop[2], crop[3])) : 1; // o recorte é ampliado na tela: pede a foto maior
     return { tipo: 'marco', html: imgTag(driveThumb(id, Math.min(1600, Math.ceil(w * 1.5 * amplia))), 'data-drive="' + esc(id) + '" ' + estiloCrop(crop)) };
   }
@@ -1320,38 +1321,54 @@ function secaoBamca(it, aba) {
 
 /* ================================================================ fotos da coleção */
 /* Encontra a miniatura na foto. O fundo é aprendido pelas bordas da imagem (até 5 tons, o que cobre mármore,
-   toalha estampada e sombra); o objeto é o que foge desses tons. Devolve o retângulo ou null se não tiver certeza. */
+   toalha estampada e sombra) e pela luz, que pode cair para um lado; o objeto é o que foge dos dois. Devolve o retângulo ou null se não tiver certeza. */
 function acharObjeto(img) {
-  const W = 180, k = W / Math.max(img.width, img.height), w = Math.max(8, Math.round(img.width * k)), h = Math.max(8, Math.round(img.height * k));
+  const W = 180, k = W / Math.max(img.width, img.height), w = Math.max(8, Math.round(img.width * k)), h = Math.max(8, Math.round(img.height * k)), n = w * h;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
-  const d = ctx.getImageData(0, 0, w, h).data, px = (x, y) => (y * w + x) * 4;
+  const d = ctx.getImageData(0, 0, w, h).data;
   const m = Math.max(2, Math.round(Math.min(w, h) * 0.06)), borda = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < m || y < m || x >= w - m || y >= h - m) { const i = px(x, y); borda.push([d[i], d[i + 1], d[i + 2]]); }
-  // k-means simples (k=5) nas cores da borda
-  let cent = [0, 1, 2, 3, 4].map(j => borda[Math.floor((j + 0.5) * borda.length / 5)].slice());
-  const dist = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
-  let rot = new Array(borda.length).fill(0);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < m || y < m || x >= w - m || y >= h - m) borda.push(y * w + x);
+  const cor = p => [d[p * 4], d[p * 4 + 1], d[p * 4 + 2]], dist = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+  // tons da borda: k-means simples (k=5)
+  let cent = [0, 1, 2, 3, 4].map(j => cor(borda[Math.floor((j + 0.5) * borda.length / 5)])), cont;
   for (let it = 0; it < 8; it++) {
     const soma = cent.map(() => [0, 0, 0, 0]);
-    borda.forEach((p, i) => { let b = 0, bd = 1e9; cent.forEach((q, j) => { const dd = dist(p, q); if (dd < bd) { bd = dd; b = j; } }); rot[i] = b; const s = soma[b]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; });
-    cent = cent.map((q, j) => soma[j][3] ? [soma[j][0] / soma[j][3], soma[j][1] / soma[j][3], soma[j][2] / soma[j][3]] : q);
+    borda.forEach(p => { const q = cor(p); let b = 0, bd = 1e9; cent.forEach((t, j) => { const dd = dist(q, t); if (dd < bd) { bd = dd; b = j; } }); const s = soma[b]; s[0] += q[0]; s[1] += q[1]; s[2] += q[2]; s[3]++; });
+    cent = cent.map((q, j) => soma[j][3] ? [soma[j][0] / soma[j][3], soma[j][1] / soma[j][3], soma[j][2] / soma[j][3]] : q); cont = soma.map(s => s[3]);
   }
-  const cont = cent.map((q, j) => rot.filter(r => r === j).length);
-  const fundo = cent.filter((q, j) => cont[j] >= borda.length * 0.08);
-  const dmin = p => Math.min.apply(null, fundo.map(q => dist(p, q)));
-  const dsB = borda.map(dmin).sort((a, b) => a - b);
-  const lim = Math.max(30, dsB[Math.floor(dsB.length * 0.95)] * 1.4);
+  const fundo = cent.filter((q, j) => cont[j] >= borda.length * 0.08), dmin = q => Math.min.apply(null, fundo.map(t => dist(q, t)));
+  const p95 = a => a.sort((x, y) => x - y)[Math.floor(a.length * 0.95)];
+  const lim = Math.max(30, p95(borda.map(p => dmin(cor(p)))) * 1.4);
+  // luz desigual: superfície suave (2º grau) ajustada à borda; o que segue a superfície é fundo, mesmo mais escuro
+  const base = p => { const x = (p % w) / w * 2 - 1, y = Math.floor(p / w) / h * 2 - 1; return [1, x, y, x * x, x * y, y * y]; };
+  let usa = borda, coef = null; const res = p => { const b = base(p); let s = 0; for (let j = 0; j < 3; j++) s += Math.abs(d[p * 4 + j] - b.reduce((a, v, i) => a + v * coef[j][i], 0)); return s; };
+  for (let it = 0; it < 4; it++) {
+    const A = Array.from({ length: 6 }, () => new Array(9).fill(0));
+    usa.forEach(p => { const b = base(p); for (let i = 0; i < 6; i++) { for (let j = 0; j < 6; j++) A[i][j] += b[i] * b[j]; for (let j = 0; j < 3; j++) A[i][6 + j] += b[i] * d[p * 4 + j]; } });
+    for (let i = 0; i < 6; i++) { A[i][i] += 0.01; for (let r = 0; r < 6; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let j = i; j < 9; j++) A[r][j] -= f * A[i][j]; } }
+    coef = [0, 1, 2].map(j => A.map((l, i) => l[6 + j] / l[i]));
+    const rs = borda.map(res), med = rs.slice().sort((a, b) => a - b)[rs.length >> 1]; usa = borda.filter((p, i) => rs[i] <= Math.max(18, med * 3));
+  }
+  const limS = Math.max(40, p95(usa.map(res)) * 1.8);
+  const obj = new Uint8Array(n); for (let p = 0; p < n; p++) obj[p] = dmin(cor(p)) > lim && res(p) > limS ? 1 : 0;
+  // junta os pedaços grandes e descarta manchas soltas
+  const grupos = [], pilha = [];
+  for (let s = 0; s < n; s++) if (obj[s] === 1) {
+    const g = []; obj[s] = 2; pilha.push(s);
+    while (pilha.length) { const p = pilha.pop(), x = p % w; g.push(p); for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < n && obj[q] === 1) { obj[q] = 2; pilha.push(q); } }
+    grupos.push(g);
+  }
+  grupos.sort((a, b) => b.length - a.length);
   const lin = new Array(h).fill(0), col = new Array(w).fill(0); let total = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = px(x, y);
-    if (dmin([d[i], d[i + 1], d[i + 2]]) > lim) { lin[y]++; col[x]++; total++; }
-  }
-  const corte = (arr, n) => { const t = Math.max(1, n * 0.06); let a = 0, b = arr.length - 1; while (a < b && arr[a] < t) a++; while (b > a && arr[b] < t) b--; return [a, b]; };
-  const [y0, y1] = corte(lin, w), [x0, x1] = corte(col, h);
-  const area = (x1 - x0 + 1) * (y1 - y0 + 1) / (w * h);
+  const caixa = g => { let a = w, b = 0, t = h, e = 0; g.forEach(p => { const x = p % w, y = Math.floor(p / w); a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); e = Math.max(e, y); }); return { a: a, b: b, t: t, e: e, solto: a > 1 && t > 1 && b < w - 2 && e < h - 2 }; };
+  const pri = grupos.length ? caixa(grupos[0]) : null; // janelas e enfeites de um teto branco contam; sombra de canto encosta na borda e não conta
+  grupos.filter((g, i) => { if (!i) return true; if (g.length < grupos[0].length * 0.012) return false; const q = caixa(g); return q.solto && ((q.b >= pri.a && q.a <= pri.b) || (q.e >= pri.t && q.t <= pri.e)); }).forEach(g => g.forEach(p => { lin[Math.floor(p / w)]++; col[p % w]++; total++; }));
+  const corte = (arr, t) => { let a = 0, b = arr.length - 1; while (a < b && arr[a] < t) a++; while (b > a && arr[b] < t) b--; return [a, b]; };
+  const [y0, y1] = corte(lin, Math.max(1, w * 0.035)), [x0, x1] = corte(col, Math.max(1, h * 0.06));
+  const area = (x1 - x0 + 1) * (y1 - y0 + 1) / n;
   acharObjeto.ultimo = { fundo: fundo, lim: lim };
-  if (total < w * h * 0.01 || area < 0.02 || area > 0.9) return null;
+  if (total < n * 0.01 || area < 0.02 || area > 0.9) return null;
   return { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
 }
 function carregarImg(src) {
@@ -1384,14 +1401,41 @@ function regiao(img, modo, zoom, centro) {
   return { x: Math.min(Math.max(0, cx - cw / 2), W - cw), y: Math.min(Math.max(0, cy - ch / 2), H - ch), w: cw, h: ch };
 }
 
+/* Fundo sempre no mesmo branco neutro: lê a cor e a luz do fundo na borda da foto, ajusta uma superfície suave e divide a foto por ela.
+   Tira o tom azul, verde ou rosado e a sombra de canto. Fundo que não é branco (madeira, embalagem) fica como está. */
+function fundoNeutro(d, w, h) {
+  const ALVO = 240, m = Math.max(2, Math.round(Math.min(w, h) * 0.05)), passo = Math.max(1, Math.round(Math.max(w, h) / 200)), am = [];
+  for (let y = 0; y < h; y += passo) for (let x = 0; x < w; x += passo) if (x < m || y < m || x >= w - m || y >= h - m) { const i = (y * w + x) * 4; am.push([x / w * 2 - 1, y / h * 2 - 1, d[i], d[i + 1], d[i + 2]]); }
+  const meio = a => a.sort((p, q) => p - q)[a.length >> 1], med = [2, 3, 4].map(j => meio(am.map(p => p[j])));
+  if (Math.min.apply(null, med) < 110 || Math.max.apply(null, med) - Math.min.apply(null, med) > 60) return false;
+  const base = (x, y) => [1, x, y, x * x, x * y, y * y];
+  let usa = am.filter(p => Math.abs(p[2] - med[0]) + Math.abs(p[3] - med[1]) + Math.abs(p[4] - med[2]) < 200), c;
+  const val = (x, y, j) => c[j][0] + c[j][1] * x + c[j][2] * y + c[j][3] * x * x + c[j][4] * x * y + c[j][5] * y * y;
+  const erro = p => Math.abs(p[2] - val(p[0], p[1], 0)) + Math.abs(p[3] - val(p[0], p[1], 1)) + Math.abs(p[4] - val(p[0], p[1], 2));
+  for (let it = 0; it < 4; it++) {
+    if (usa.length < am.length * 0.5) return false;
+    const A = Array.from({ length: 6 }, () => new Array(9).fill(0));
+    usa.forEach(p => { const b = base(p[0], p[1]); for (let i = 0; i < 6; i++) { for (let j = 0; j < 6; j++) A[i][j] += b[i] * b[j]; for (let j = 0; j < 3; j++) A[i][6 + j] += b[i] * p[2 + j]; } });
+    for (let i = 0; i < 6; i++) { A[i][i] += 0.01; for (let r = 0; r < 6; r++) if (r !== i) { const k = A[r][i] / A[i][i]; for (let j = i; j < 9; j++) A[r][j] -= k * A[i][j]; } }
+    c = [0, 1, 2].map(j => A.map((l, i) => l[6 + j] / l[i]));
+    const lim = Math.max(18, meio(usa.map(erro)) * 3); usa = am.filter(p => erro(p) <= lim);
+  }
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+    const a = x / w * 2 - 1, b = y / h * 2 - 1;
+    for (let j = 0; j < 3; j++) d[i + j] *= Math.min(2.2, Math.max(0.9, ALVO / Math.max(1, val(a, b, j))));
+  }
+  return true;
+}
+
 /* ---------- filtros para melhorar a foto */
 function filtrar(ctx, w, h, f) {
   if (f === 'orig') return;
-  const im = ctx.getImageData(0, 0, w, h), d = im.data, n = w * h;
+  const im = ctx.getImageData(0, 0, w, h), d = im.data, n = w * h, neutro = fundoNeutro(d, w, h); // antes do brilho, que aumentaria a sombra do fundo
   const niveis = () => { // estica o brilho entre 1% e 99% com a MESMA curva nos 3 canais: clareia sem tingir o fundo branco
     const hist = new Uint32Array(256);
     for (let i = 0; i < d.length; i += 4) hist[(d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8]++;
     let a = 0, b = 255, s = 0; while (a < 255 && (s += hist[a]) < n * 0.01) a++; s = 0; while (b > 0 && (s += hist[b]) < n * 0.01) b--;
+    if (neutro) { b = 255; a = Math.min(a, 60); } // o branco do fundo já está no ponto
     if (b - a < 20) return;
     const lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = (v - a) * 255 / (b - a);
     for (let i = 0; i < d.length; i++) if ((i & 3) !== 3) d[i] = lut[d[i]];
@@ -1436,6 +1480,9 @@ function escolherOrigemFoto(modo) {
   abrirEditor(fs, { it: it, aba: S.aba });
 }));
 
+const SETAS = { cima: [0, -1, 'Subir'], baixo: [0, 1, 'Descer'], esq: [-1, 0, 'Esquerda'], dir: [1, 0, 'Direita'] };
+const botoesSeta = attr => Object.keys(SETAS).map(k => '<button type="button" ' + attr + '="' + k + '">' + { cima: '↑', baixo: '↓', esq: '←', dir: '→' }[k] + ' ' + SETAS[k][2] + '</button>').join('');
+
 /* ---------- editor: filtro + enquadramento antes de enviar */
 const FILTROS_ED = [['orig', 'Original'], ['auto', 'Automático'], ['claro', 'Mais claro'], ['vivas', 'Cores vivas'], ['nitido', 'Mais nítido']];
 function abrirEditor(arquivos, ctx) {
@@ -1473,7 +1520,7 @@ function renderEditor(E, max) {
 function montarEditor() {
   const E = S.ed, bt = (grp, v, t) => '<button data-ed="' + grp + '" data-v="' + v + '">' + t + '</button>';
   $('#edConteudo').innerHTML = '<div class="ed-prev" id="edPrev"></div>' +
-    '<div class="ed-dica">Toque na foto para escolher o centro do enquadramento.</div>' +
+    '<div class="ed-dica">Toque na foto para escolher o centro ou mova aos poucos:</div><div class="ed-ops ed-setas">' + botoesSeta('data-ed="mover" data-v') + '</div>' +
     '<div class="ed-grupo">Melhorar a foto</div><div class="ed-ops">' + FILTROS_ED.map(f => bt('filtro', f[0], f[1])).join('') + '</div>' +
     '<div class="ed-grupo">Enquadramento</div><div class="ed-ops">' + bt('modo', 'auto', 'Centralizar automático') + bt('modo', 'inteira', 'Foto inteira') +
     bt('zoom', 'mais', 'Aproximar +') + bt('zoom', 'menos', 'Afastar −') + bt('giro', '90', 'Girar') + '</div>' +
@@ -1501,10 +1548,21 @@ $('#edConteudo').addEventListener('click', e => {
   if (g === 'modo') { E.modo = b.dataset.v; E.zoom = 1; E.centro = null; }
   if (g === 'zoom') E.zoom = Math.max(1, Math.min(4, E.zoom * (b.dataset.v === 'mais' ? 1.25 : 0.8)));
   if (g === 'giro') { E.giro = (E.giro + 90) % 360; E.base = imgGirada(E); E.centro = null; }
+  if (g === 'mover') moverEditor(E, SETAS[b.dataset.v]);
   if (g === 'pular') { if (E.total > 1) proximoEditor(); else { S.ed = null; fechar('#pEditor'); } return; }
   if (g === 'salvar') { salvarEditor(); return; }
   desenharEditor();
 });
+/* Leva o carrinho um passo para o lado pedido (o recorte anda ao contrário). Sem folga na foto, aproxima um pouco para poder andar. */
+function moverEditor(E, s) {
+  const W = E.base.width, H = E.base.height; let r = E.ult.r;
+  if ((s[0] && r.w >= W - 1) || (s[1] && r.h >= H - 1)) {
+    E.centro = [(r.x + r.w / 2) / W, (r.y + r.h / 2) / H]; E.zoom = Math.min(4, Math.max(1, E.zoom) * 1.12); r = regiao(E.base, E.modo, E.zoom, E.centro);
+  }
+  const x = Math.min(Math.max(0, r.x - s[0] * r.w * 0.04), W - r.w), y = Math.min(Math.max(0, r.y - s[1] * r.h * 0.04), H - r.h);
+  if (Math.abs(x - r.x) < 1 && Math.abs(y - r.y) < 1) toast('A foto acaba aqui. Toque em Aproximar para mover mais.');
+  E.centro = [(x + r.w / 2) / W, (y + r.h / 2) / H];
+}
 $('#edSalvar').addEventListener('click', () => salvarEditor());
 $('#edCancelar').addEventListener('click', () => {
   if (!S.ed) { fechar('#pEditor'); return; }
@@ -1580,6 +1638,7 @@ function abrirEnquadre(it, id) {
       '<div class="ed-prev" id="enqFoto" style="background:#fff"><img src="' + img.src + '" style="display:block;width:100%" alt="">' +
       '<div id="enqQuadro" style="position:absolute;border:3px solid #FFD200;box-shadow:0 0 0 2000px rgba(0,0,0,.45);pointer-events:none"></div></div>' +
       '<div class="ed-ops" style="margin-top:10px"><button data-enq="mais">Aproximar +</button><button data-enq="menos">Afastar −</button><button data-enq="auto">Automático</button><button data-enq="toda">Foto inteira</button></div>' +
+      '<div class="ed-grupo">Mover o quadrado</div><div class="ed-ops ed-setas">' + botoesSeta('data-enq') + '</div>' +
       '<div class="ed-grupo">Como fica</div><div class="tile" id="enqTeste" style="width:140px;aspect-ratio:1;display:block;pointer-events:none"></div>';
     desenharEnq();
   }).catch(err => { $('#enqConteudo').innerHTML = '<div class="aviso dup">Não abriu a foto: ' + esc(err.message) + '</div>'; });
@@ -1599,7 +1658,11 @@ $('#enqConteudo').addEventListener('click', e => {
     const a = b.dataset.enq;
     if (a === 'auto') { E.crop = cropQuadrado(E.img, (() => { try { return acharObjeto(E.img); } catch (er) { return null; } })()); desenharEnq(); return; }
     if (a === 'toda') { E.crop = cropQuadrado(E.img, null); desenharEnq(); return; }
-    s *= a === 'mais' ? 0.8 : 1.25;
+    if (SETAS[a]) {
+      const v = SETAS[a];
+      if ((v[0] && s >= W - 1) || (v[1] && s >= H - 1)) s *= 0.9; // sem folga: diminui o quadrado para poder andar
+      cx = Math.min(Math.max(s / 2, cx + v[0] * s * 0.05), W - s / 2); cy = Math.min(Math.max(s / 2, cy + v[1] * s * 0.05), H - s / 2);
+    } else s *= a === 'mais' ? 0.8 : 1.25;
   } else return;
   s = Math.max(Math.min(W, H) * 0.15, Math.min(s, W, H));
   E.crop = cropQuadrado(E.img, { x: cx - s / 2 / 1.3, y: cy - s / 2 / 1.3, w: s / 1.3, h: s / 1.3 });

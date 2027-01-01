@@ -80,10 +80,31 @@ await p.waitForFunction(() => !document.querySelector('#fSalvarTopo').disabled);
 assert.equal(itens(), n0 + 1, 'não duplicou'); assert.equal(linha('L-00041')[4], 'Trator novo');
 
 // foto nova, pelo editor
-const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300); x.fillStyle = '#e60'; x.fillRect(120, 110, 160, 80); return c.toDataURL('image/jpeg').split(',')[1]; });
+const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 200, 300); g.addColorStop(0, '#78909a'); g.addColorStop(1, '#c8e6f0'); x.fillStyle = g; x.fillRect(0, 0, 400, 300); x.fillStyle = '#e60'; x.fillRect(150, 130, 160, 80); return c.toDataURL('image/jpeg').split(',')[1]; });
 await p.click('#pDetalhe [data-acao=addFoto]:visible'); await p.waitForSelector('#menuNav [data-r=gal]:visible'); const esc = p.waitForEvent('filechooser'); await p.click('#menuNav [data-r=gal]');
 await (await esc).setFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') }); await p.waitForSelector('#pEditor.aberto'); await p.waitForTimeout(500); await foto(p, '10-foto');
+// fundo azulado e com sombra de canto: carrinho no centro e fundo branco neutro; as setas movem o carrinho
+const previa = () => p.evaluate(() => {
+  const c = document.querySelector('#edPrev canvas'), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data; let n = 0, sx = 0, sy = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] - d[i + 2] > 120) { n++; sx += x; sy += y; } }
+  const q = (x, y) => [...d.slice((y * w + x) * 4, (y * w + x) * 4 + 3)];
+  return { x: sx / n / w, y: sy / n / h, cantos: [q(3, 3), q(w - 4, 3), q(3, h - 4), q(w - 4, h - 4)] };
+});
+const p0 = await previa(); assert.ok(Math.abs(p0.x - .5) < .03 && Math.abs(p0.y - .5) < .03, 'centralizado: ' + JSON.stringify(p0));
+for (const q of p0.cantos) assert.ok(Math.min(...q) > 220 && Math.max(...q) - Math.min(...q) < 12, 'fundo neutro: ' + q);
+const seta = async v => { await p.click(`#edConteudo [data-v=${v}]`); return previa(); };
+const cima = await seta('cima'); assert.ok(cima.y < p0.y - .02, 'subir'); const volta = await seta('baixo'); assert.ok(Math.abs(volta.y - p0.y) < .01, 'descer');
+const esq = await seta('esq'); assert.ok(esq.x < p0.x - .02, 'esquerda'); const dir = await seta('dir'); assert.ok(Math.abs(dir.x - p0.x) < .01, 'direita');
+await p.click('#edConteudo [data-v=inteira]'); const int0 = await previa(), int1 = await seta('cima'); assert.ok(int1.y < int0.y - .01, 'move também a partir da foto inteira');
+await p.click('#edConteudo [data-ed=modo][data-v=auto]'); await p.locator('#edPrev').scrollIntoViewIfNeeded(); await foto(p, '10b-setas');
 await p.click('#edSalvar'); await aviso('Foto salva'); assert.match(linha('L-00041')[26], /^nova\d+$/);
+
+// trocar a foto principal: a miniatura nova também sai enquadrada
+const capa = async ok => { for (let i = 0; i < 40 && !ok(linha('L-00041')[29]); i++) await p.waitForTimeout(150); return String(linha('L-00041')[29]); };
+await p.waitForFunction(() => !document.querySelector('#pEditor').classList.contains('aberto')); await capa(v => /\|/.test(v)); const antes = linha('L-00041')[26];
+await p.click('#pDetalhe [data-acao=refazerFoto]:visible'); await p.waitForSelector('#edPrev canvas'); await p.click('#edSalvar');
+const trocada = await capa(v => /\|/.test(v) && !String(v).startsWith(antes)); assert.notEqual(linha('L-00041')[26], antes);
+assert.ok(trocada.startsWith(linha('L-00041')[26] + '|'), 'miniatura da foto trocada sem enquadramento: ' + trocada);
 
 // editar, excluir e restaurar
 await p.waitForFunction(() => !document.querySelector('#pEditor').classList.contains('aberto')); await p.click('#dEditar'); await p.waitForSelector('#pForm.aberto'); await p.fill('#form [name=cor]', 'vermelha'); await p.click('#fSalvarTopo'); await aviso('Alterações salvas');
