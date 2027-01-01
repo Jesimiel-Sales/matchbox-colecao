@@ -13,7 +13,7 @@
 
 const ACESSO = { CODIGO_MIN: 10, TENTATIVAS: 5, ENVIOS: 3, SESSAO_DIAS: 180, CONVITE_H: 24, APARELHOS: 5, FOTOS: 6, MINIATURAS: 24 };
 const LEITURA = {
-  getData: a => getData(),
+  getData: a => comFestas_(getData()),
   getListaMack: a => getListaMack(),
   getReferenceJson: a => getReferenceJson(aba_(a[0]), a[1] && typeof a[1] === 'object' ? a[1] : {}),
   getBamca: a => getBamca(aba_(a[0]), String(a[1] || '')),
@@ -194,6 +194,15 @@ function fotosPermitidas_(ids) {
   for (let i = 0; i < partes; i++) c.put('ids_fotos' + i, lista.slice(i * 1500, (i + 1) * 1500).join(' '), 3600);
   c.put('ids_fotos', String(partes), 3600);
   if (!ids.every(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(m, id))) throw falha_('Foto fora da coleção.');
+}
+
+/** Recados das datas comemorativas: chave "festas" da aba _Config, em JSON ({"namorados":"..."}). Ficam na planilha porque o código é público. */
+function comFestas_(dados) {
+  let f = {};
+  try { f = JSON.parse(cfgGet_('festas') || '{}') || {}; } catch (e) { console.error('festas: ' + e.message); }
+  const ok = {};
+  Object.keys(f).forEach(k => { if (/^[a-z]{1,20}$/.test(k) && typeof f[k] === 'string' && f[k]) ok[k] = f[k].slice(0, 120); });
+  return Object.keys(ok).length ? dados.slice(0, -1) + ',"festas":' + JSON.stringify(ok) + '}' : dados;
 }
 
 function urlReferencia_(u) {

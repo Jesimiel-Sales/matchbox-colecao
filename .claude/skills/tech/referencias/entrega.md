@@ -1,8 +1,3 @@
----
-name: entrega-colecao
-description: DevOps do aplicativo da coleção Matchbox. Garante desenvolvimento (SDE), testes (QAE) e publicação com volta. Use ao programar, corrigir defeito, testar, publicar, desfazer uma publicação ou conferir o que está no ar.
----
-
 # Entrega da coleção
 
 Três papéis, um por vez. **Quem programou não aprova olhando só o próprio relato: aprova com o comando e com a tela.** As regras do `AGENTS.md` continuam valendo.
@@ -15,8 +10,8 @@ Três papéis, um por vez. **Quem programou não aprova olhando só o próprio r
 
 ## 2. Testar (QAE)
 - Todo defeito vira teste que **falha sem a correção** e passa com ela. Conferir as duas coisas.
-- `node .claude/skills/entrega-colecao/scripts/entrega.mjs testar` e olhar as telas que ele indica.
-- Mudou tela: `revisao-ui-colecao`. Mudou enfeite: `designer-colecao`.
+- `node .claude/skills/tech/scripts/entrega.mjs testar` e olhar as telas que ele indica.
+- Mudou tela: `telas.md`. Mudou enfeite: `designer-colecao`.
 - Desempenho: medir antes e depois, no mesmo cenário, e dizer que é simulação quando for.
 
 | Risco | Exemplo | Exigência a mais |
@@ -49,4 +44,4 @@ Mudou só tela: pular 1 a 3. Falhou qualquer passo: parar e relatar, sem contorn
 - Nunca usar `sudo`, mostrar credencial nem rodar clasp em outro projeto.
 
 ## Registro
-No PR: o que muda para o Marco, risco, como voltar, o que não foi testado em celular. Falha que escapou: teste novo e uma linha nesta skill, se a regra faltava.
+No PR: o que muda para o Marco, risco, como voltar, o que não foi testado em celular. Falha que escapou: teste novo e uma linha aqui, se a regra faltava.

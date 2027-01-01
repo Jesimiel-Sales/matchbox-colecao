@@ -136,7 +136,14 @@ assert.equal(chamar(novos[4], 'getListaMack').login, true, 'sem uso por 180 dias
   falso.abas.Lesney.v[3][26] = antes;
   assert.equal(p('fotos', { token: t, ids: ['documento-particular'] }).erro, 'Foto fora da coleção.'); assert.equal(p('fotos', { token: t, ids: [''] }).erro, 'Foto fora da coleção.');
 }
+// recados das datas: vêm da planilha, só texto curto com chave simples; valor estragado não derruba a abertura
+{
+  const cfg = falso.abas._Config.v, festas = () => JSON.parse(chamar(novos[5], 'getData').r).festas;
+  assert.equal(festas(), undefined);
+  cfg.push(['festas', JSON.stringify({ namorados: 'x'.repeat(300), 'A<b>': 'não', natal: 5, pascoa: 'Oi "você"' })]);
+  assert.deepEqual(festas(), { namorados: 'x'.repeat(120), pascoa: 'Oi "você"' });
+  cfg.at(-1)[1] = 'isto não é json'; assert.equal(festas(), undefined); assert.ok(JSON.parse(chamar(novos[5], 'getData').r).sheets.Lesney.length); cfg.pop();
+}
 falso.props.USUARIOS = 'je@exemplo.com'; assert.equal(chamar(novos[5], 'getListaMack').login, true, 'fora da lista perde o acesso na hora');
 falso.props.USUARIOS = 'marco@exemplo.com'; rodar('conferir'); assert.match(falso.registro.at(-4), /40 Lesney, 1 Superfast/);
-
 console.log('Servidor: todos os testes passaram.');

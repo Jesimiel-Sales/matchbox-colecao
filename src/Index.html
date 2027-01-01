@@ -771,7 +771,7 @@ function carregar() {
   return api('getData').then(raw => {
     const d = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!d || !d.schema) throw new Error('o servidor não devolveu dados. Abra a URL do app com ?diag=1 no final.');
-    S.schema = d.schema;
+    S.schema = d.schema; S.festas = d.festas;
     Object.keys(d.sheets).forEach(aba => {
       const keys = d.schema[aba].keys;
       S.items[aba] = d.sheets[aba].map(r => { const o = {}; keys.forEach((k, i) => o[k] = r[i]); return prep(o); });
@@ -934,6 +934,7 @@ function dataCompra(s) {
 function renderDia() {
   const data = dataDia.format(new Date()), aba = S.aba, chave = data + aba;
   const cartao = $('#dia');
+  if (window.Festas) Festas.dia(S, aba, abrirDetalhe); // aplicativo instalável (app/festas.js)
   if (!DIA.previa && DIA.oculto === data) { cartao.hidden = true; return; }
   const todos = (S.items[aba] || []).filter(it => !precisaMarco(it));
   if (!todos.length) { cartao.hidden = true; return; }
@@ -2873,7 +2874,7 @@ $('.avatar').addEventListener('click', () => { S.filtro = null; S.q = ''; $('#q'
 renderFiltros(); ajustarTopo();
 const demora = setTimeout(() => erroSplash('Está demorando mais que o normal. Se continuar assim, abra a URL do app com ?diag=1 no final.'), 30000);
 carregar().then(() => {
-  clearTimeout(demora); renderLista(); $('#splash').style.display = 'none'; ajustarTopo();
+  clearTimeout(demora); renderLista(); $('#splash').style.display = 'none'; ajustarTopo(); if (window.Festas) Festas.abrir(S);
   const params = Object.fromEntries(new URLSearchParams(location.search));
   try { google.script.url.getLocation(l => previaConquistas({ ...params, ...(l && l.parameter) })); }
   catch (e) { previaConquistas(params); }

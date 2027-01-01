@@ -22,7 +22,7 @@ async function testar() {
   if (existsSync(clasp)) copyFileSync(clasp, join(R, 'dist/api/.clasp.json')); // montar apaga dist/api
   diz(m.ok, 'montar'); if (!m.ok) { console.log(m.s); return; }
   const cap = mkdtempSync(join(tmpdir(), 'colecao-telas-'));
-  const r = await Promise.all([roda('sintaxe', ['tools/check.mjs']), roda('servidor', ['testes/servidor.mjs']), roda('fotos', ['testes/fotos.mjs']), roda('aplicativo', ['testes/aplicativo.mjs', cap])]);
+  const r = await Promise.all([roda('sintaxe', ['tools/check.mjs']), roda('servidor', ['testes/servidor.mjs']), roda('fotos', ['testes/fotos.mjs']), roda('aplicativo', ['testes/aplicativo.mjs', cap]), roda('enfeites', ['testes/festas.mjs', cap])]);
   for (const x of r) { diz(x.ok, `${x.nome} (${x.t} s)`); if (!x.ok) console.log(x.s.split('\n').slice(-25).join('\n')); }
   console.log('Telas para olhar: ' + cap);
   const sujo = git('status', '--porcelain'); if (sujo) console.log('Aviso: há mudança sem commit; o que passou é o que está na pasta.\n' + sujo);

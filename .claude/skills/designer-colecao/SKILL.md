@@ -12,7 +12,7 @@ Pergunta central: **parece feito para a Matchbox, ou serviria para qualquer apli
 2. Medir: `node .claude/skills/designer-colecao/scripts/conferir.mjs <arquivo.html> <pasta>` (`CHROME=/usr/bin/google-chrome`). Grava quadros da animação em 360 px e aponta falhas objetivas.
 3. Olhar **todos os quadros**, não só o final: o meio da animação também é visto.
 4. Dar nota de 0 a 2 em cada critério. Publicar só com 14 de 16 ou mais e nenhum zero. Refazer o que ficou abaixo; não enfeitar mais para compensar.
-5. Passar depois pela `revisao-ui-colecao` (toque, contraste, leitura) e pelo fluxo real. Mostrar ao Je a nota e o que foi refeito.
+5. Passar depois pela skill `tech`, papel Tela (toque, contraste, leitura) e pelo fluxo real. Mostrar ao Je a nota e o que foi refeito.
 
 ## Critérios
 | Critério | 2 pontos quando |

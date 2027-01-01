@@ -1,15 +1,10 @@
----
-name: revisao-ui-colecao
-description: Revisa as telas do aplicativo da coleção Matchbox do Marco (entrada, convite, catálogo, ficha, menu, sem internet). Use antes de publicar mudança de tela, ao pedir revisão de UI/UX do aplicativo ou ao investigar "o Marco não conseguiu".
----
-
 # Revisão de UI da coleção
 
 Público: o Marco, 60+ anos, celular Android, pouca intimidade com tecnologia. A pergunta de toda tela é: **ele sabe o que tocar, sem ajuda?**
 
 ## Passos
 1. Montar: `node tools/montar.mjs`. Ela apaga `dist/api`; guarde antes o que não vier do git.
-2. Medir: `node .claude/skills/revisao-ui-colecao/scripts/auditar.mjs <pasta das capturas>`.
+2. Medir: `node .claude/skills/tech/scripts/auditar.mjs <pasta das capturas>`.
    Precisa do Playwright. Com o Chrome da máquina: `CHROME=/usr/bin/google-chrome`. Usa dados fictícios; não toca na planilha.
 3. **Olhar cada captura.** O número não mostra texto confuso, botão tapado nem tela vazia.
 4. Percorrer as jornadas abaixo e classificar: bloqueia, confunde, cosmético.

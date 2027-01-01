@@ -10,6 +10,7 @@ As telas são as de `src/Index.html`. `tools/montar.mjs` gera, a partir delas:
 | `api/Api.gs` | Login, sessões e limites do que pode ser lido e gravado |
 | `app/entrada.js` | Login, convite e instalação |
 | `app/ponte.js` | Substitui o `google.script`: dados e fotos guardados no aparelho |
+| `app/festas.js`, `app/festas.css` | Aniversariante do dia, varal e caminhão dos feriados. Recados: chave `festas` da aba `_Config`, em JSON. Prévia: `app.html?festa=2027-02-09` |
 | `app/config.js` | Id da implantação do servidor |
 
 Conferir: `node tools/check.mjs && node tools/montar.mjs && node testes/servidor.mjs && node testes/fotos.mjs && node testes/aplicativo.mjs`
