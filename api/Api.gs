@@ -19,7 +19,10 @@ const LEITURA = {
   getBamca: a => getBamca(aba_(a[0]), String(a[1] || '')),
   getDrivePhoto: a => { fotosPermitidas_([a[0]]); return getDrivePhoto(a[0], 1200); },
   getImageData: a => getImageData(urlReferencia_(a[0])),
-  listTrash: a => listTrash()
+  listTrash: a => listTrash(),
+  getSeguranca: a => getSeguranca(),
+  iaDisponivel: a => iaDisponivel(),
+  reconhecerImagem: a => reconhecerImagem(jpeg_(a[0]))
 };
 /* As funções de src/ confiam em quem chama; aqui cada argumento é conferido antes. */
 const GRAVACAO = {
@@ -30,11 +33,18 @@ const GRAVACAO = {
   uploadPhoto: a => { const n = aba_(a[0]), id = idItem_(n, a[1]); itemAtual_(n, id); return uploadPhoto(n, id, jpeg_(a[2])); },
   removePhoto: a => { const n = aba_(a[0]), id = idItem_(n, a[1]); fotoDoItem_(n, id, a[2]); const r = removePhoto(n, id, a[2]); CacheService.getScriptCache().remove('ids_fotos'); return r; },
   setCapa: a => { const n = aba_(a[0]), id = idItem_(n, a[1]); return setCapa(n, id, capaLimpa_(n, id, a[2])); },
+  backupAgora: a => backupAgora(),
+  corrigirIntegridadeApp: a => corrigirIntegridadeApp(),
+  gerarPlanilha: a => gerarPlanilha(),
+  restaurarBackupApp: a => { // só cópia da pasta de cópias: com outro id, daria para trazer qualquer planilha do dono
+    if (!listarBackups_().some(b => b.id === a[0] && b.atual)) throw falha_('Cópia não encontrada.');
+    const r = restaurarBackupApp(a[0]); CacheService.getScriptCache().remove('ids_fotos'); return r;
+  },
   setProcura: a => setProcura((Array.isArray(a[0]) ? a[0] : []).filter(x => x && typeof x === 'object'))
 };
 
 /** Mensagens de src/ que podem chegar à tela; as outras ficam só no registro. */
-const AVISOS = /^(Informe o nome|Item [LS]-|Item não encontrado|Este item já está|A planilha está ocupada|Os cadastros |Formato de imagem|A foto não está)/;
+const AVISOS = /^(Informe o nome|Item [LS]-|Item não encontrado|Este item já está|A planilha está ocupada|Os cadastros |Formato de imagem|A foto não está|A cópia )/;
 
 function doGet() { return ContentService.createTextOutput('Servidor da coleção: no ar.'); }
 
@@ -239,6 +249,36 @@ function capaLimpa_(n, id, v) {
   if (!/^[\w-]+(\|([\d.]{1,8}(,[\d.]{1,8}){3})?)?$/.test(v)) throw falha_('Enquadramento inválido.');
   fotoDoItem_(n, id, v.split('|')[0]);
   return v;
+}
+
+/* ---------------------------------------------------------------- rotinas: cópia diária e conferência semanal */
+
+/** Rode uma vez no editor: traz para cá a cópia diária (3h) e a conferência semanal (segunda, 4h) e faz a primeira cópia. */
+function instalarRotinas() {
+  const feita = backupDiario(true); // antes de assumir, prova que este projeto consegue copiar
+  ScriptApp.getProjectTriggers().filter(t => /^rotina(Diaria|Semanal)$/.test(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('rotinaDiaria').timeBased().everyDays(1).atHour(3).inTimezone(APP.TZ).create();
+  ScriptApp.newTrigger('rotinaSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone(APP.TZ).create();
+  props_().setProperty('gatilho_backup', new Date().toISOString());
+  withLock_(() => cfgSet_('rotinas_em', 'novo'));
+  rotinaDiaria();
+  console.log('Rotinas ligadas aqui. Cópias feitas: "' + feita + '", a de hoje e a do mês. Na pasta: ' + listarBackups_().length + '.');
+  conferir();
+}
+function rotinaDiaria() { comAviso_('A cópia diária', () => backupDiario()); }
+function rotinaSemanal() {
+  comAviso_('A conferência semanal', () => {
+    const r = verificacaoSemanal();
+    if (r && r.copiaRefeita) throw new Error('A cópia diária estava atrasada e foi refeita agora.');
+    if (r && !r.ok) throw new Error('Há ' + r.repetidos + ' identificação(ões) repetida(s). Veja "Segurança dos dados" no aplicativo.');
+  });
+}
+/** Falha silenciosa é o pior defeito de uma cópia de segurança: o dono da planilha recebe um e-mail. */
+function comAviso_(nome, fn) {
+  try { fn(); } catch (e) {
+    try { MailApp.sendEmail(DriveApp.getFileById(ss_().getId()).getOwner().getEmail(), 'Matchbox: ' + nome.toLowerCase() + ' precisa de atenção', nome + ' avisou:\n\n' + e.message); } catch (x) { console.error(x); }
+    throw e;
+  }
 }
 
 /** Rode no editor SÓ depois de o app antigo estar publicado com esta mesma versão de src/. Daí em diante só o aplicativo novo grava. */

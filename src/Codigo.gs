@@ -55,6 +55,11 @@ function doGet(e) {
     return HtmlService.createHtmlOutput('<pre style="font:14px monospace;white-space:pre-wrap;padding:12px">' +
       diagnostico().replace(/</g, '&lt;') + '</pre>').setTitle('Diagnóstico Matchbox');
   }
+  if (cfgGet_('gravar_em') === 'novo') return HtmlService.createHtmlOutput( // app antigo encerrado; desligarGravacao (api/Api.gs) o traz de volta
+    '<body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#F5C400;color:#1B1B1B;font:20px/1.5 system-ui,sans-serif"><div style="padding:24px;max-width:420px">' +
+    '<h1 style="color:#16348A;font-size:28px;line-height:1.2">O Matchbox mudou de endereço</h1><p>Agora use o aplicativo novo, o ícone da caixa amarela. Este aqui foi encerrado e pode sair da tela do celular.</p>' +
+    '<a href="' + APP.INSTALAR + '" target="_top" style="display:block;padding:16px;border-radius:10px;background:#16348A;color:#F5C400;font-weight:700;text-decoration:none">Abrir o aplicativo novo</a></div></body>')
+    .setTitle(APP.NOME).addMetaTag('viewport', 'width=device-width, initial-scale=1');
   const out = HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle(APP.NOME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
@@ -93,15 +98,13 @@ function include(name) {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Matchbox App')
-    .addItem('1. Instalar (pastas e cópia diária)', 'instalar')
-    .addItem('2. Importar referência e fotos (uma vez, segundo plano)', 'iniciarReferenciaLocal')
+    .addItem('Importar referência e fotos (uma vez, segundo plano)', 'iniciarReferenciaLocal')
     .addSeparator()
     .addItem('Fazer cópia de segurança agora', 'backupAgora')
     .addItem('Restaurar uma cópia de segurança…', 'restaurarPeloMenu')
     .addItem('Verificar integridade dos dados', 'verificarPeloMenu')
     .addItem('Gerar planilha da coleção (cópia limpa)', 'gerarPlanilhaPeloMenu')
     .addSeparator()
-    .addItem('Configurar reconhecimento por foto (chave Gemini)…', 'configurarReconhecimento')
     .addItem('Atualizar dados (metadados) de todas as fotos', 'atualizarMetadadosFotos')
     .addToUi();
 }
@@ -454,23 +457,46 @@ function instalar() {
 
 function avisar_(msg) { try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* sem interface (gatilho ou app) */ } }
 
-/* ---------------------------------------------------------------- cópias de segurança (rodízio de 7 dias) */
+/* ---------------------------------------------------------------- cópias de segurança (7 diárias e 12 mensais) */
 
 const DIAS_SEMANA = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const PREFIXO_COPIA = 'Cópia Matchbox — ';
 
-/** Uma cópia completa da planilha por dia da semana. A cópia de cada dia substitui a da semana anterior
- *  (a substituída vai para a lixeira do Drive, onde fica mais 30 dias). */
+/** As cópias e a conferência automáticas passaram para o servidor do aplicativo ("rotinas_em" na aba _Config).
+ *  No projeto que não é mais o responsável, os gatilhos se apagam sozinhos na primeira vez que dispararem. */
+function rotinaMinha_() {
+  if ((typeof ACESSO !== 'undefined') === (cfgGet_('rotinas_em') === 'novo')) return true;
+  ScriptApp.getProjectTriggers().filter(t => ['backupDiario', 'verificacaoSemanal', 'rotinaDiaria', 'rotinaSemanal'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
+  return false;
+}
+
+/** Uma cópia completa da planilha por dia da semana e uma por mês do ano. Cada uma substitui a anterior de mesmo nome
+ *  (a substituída vai para a lixeira do Drive, onde fica mais 30 dias): o total não passa de 7 + 12 + a manual. */
 function backupDiario(manual) {
+  if (manual !== true && !rotinaMinha_()) return '';
   const folder = folder_('pasta_backup_id', 'Matchbox • Backups');
   const agora = new Date();
   const nome = PREFIXO_COPIA + (manual === true ? 'Manual' : DIAS_SEMANA[+Utilities.formatDate(agora, APP.TZ, 'u')]);
-  const it = folder.getFilesByName(nome);
-  while (it.hasNext()) { const f = it.next(); try { f.setTrashed(true); } catch (e) { /* cópia de outro dono */ } }
-  const copia = copiarSemScript_(nome, folder);
-  copia.setDescription('Cópia feita em ' + Utilities.formatDate(agora, APP.TZ, 'dd/MM/yyyy HH:mm'));
+  trocarCopia_(nome, folder, agora);
+  if (manual !== true) { // a do mês sai no primeiro dia em que a rotina rodar, mesmo que não seja o dia 1
+    const mes = PREFIXO_COPIA + 'Mês ' + Utilities.formatDate(agora, APP.TZ, 'MM'), it = folder.getFilesByName(mes), ym = d => Utilities.formatDate(d, APP.TZ, 'yyyy-MM');
+    let tem = false; while (it.hasNext()) if (ym(it.next().getDateCreated()) === ym(agora)) tem = true;
+    if (!tem) trocarCopia_(mes, folder, agora);
+  }
   PropertiesService.getScriptProperties().setProperty('ultima_copia', agora.toISOString());
   return nome;
+}
+
+/** Faz a cópia, confere a quantidade de itens e só então descarta a anterior de mesmo nome. */
+function trocarCopia_(nome, folder, agora) {
+  const velhas = [], it = folder.getFilesByName(nome);
+  while (it.hasNext()) velhas.push(it.next());
+  const copia = copiarSemScript_(nome, folder), ss = SpreadsheetApp.openById(copia.getId());
+  const errada = Object.keys(SCHEMA).filter(n => { const c = ss.getSheetByName(n); return !c || lastDataRow_(c) !== lastDataRow_(sheet_(n)); });
+  if (errada.length) { copia.setTrashed(true); throw new Error('A cópia saiu incompleta (' + errada.join(', ') + '). A anterior foi mantida.'); }
+  copia.setDescription('Cópia feita em ' + Utilities.formatDate(agora, APP.TZ, 'dd/MM/yyyy HH:mm'));
+  velhas.forEach(f => { try { f.setTrashed(true); } catch (e) { /* cópia de outro dono */ } });
+  return copia;
 }
 
 /** Copia só as abas para uma planilha nova. Diferente do makeCopy, não leva o script junto,
@@ -962,6 +988,7 @@ function aplicarValidacoes() {
 
 /** Toda segunda às 4h: confere IDs e cópias. Dá ID a linhas digitadas direto na planilha; IDs repetidos só são avisados. */
 function verificacaoSemanal() {
+  if (!rotinaMinha_()) return null;
   const v = verificarIntegridade(false);
   const semId = Object.keys(v.abas).reduce((t, n) => t + v.abas[n].semId.length, 0);
   const dup = Object.keys(v.abas).reduce((t, n) => t + v.abas[n].duplicados.length, 0);

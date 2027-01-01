@@ -35,6 +35,6 @@ Público: o Marco, 60+ anos, celular Android, pouca intimidade com tecnologia. A
 
 Identidade: amarelo #F5C400, azul #16348A, vermelho #C8201E; Alfa Slab One, Oswald, Source Sans 3. Não trocar.
 De 16/11 a 6/1 entra o tema de Natal: conferir os dois (`?tema=natal` e `?tema=off`).
-Cópias de segurança, planilha para baixar e busca por foto não aparecem no aplicativo (ver `app/ponte.css`).
+A câmera da busca só aparece com a chave do Gemini no servidor (ver `app/ponte.css`).
 
 Regras gerais: skill `web-design-guidelines`.
