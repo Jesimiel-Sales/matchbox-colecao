@@ -932,25 +932,28 @@ function dataCompra(s) {
   return m ? { a: +m[3], m: +m[2], d: +m[1] } : null;
 }
 function renderDia() {
-  const data = dataDia.format(new Date()), aba = S.aba, chave = data + aba;
+  const festas = window.Festas; // moldura de aniversário do aplicativo instalável (app/festas.js)
+  const data = dataDia.format(festas ? festas.hoje() : new Date()), aba = S.aba, chave = data + aba;
   const cartao = $('#dia');
-  if (window.Festas) Festas.dia(S, aba, abrirDetalhe); // aplicativo instalável (app/festas.js)
   if (!DIA.previa && DIA.oculto === data) { cartao.hidden = true; return; }
   const todos = (S.items[aba] || []).filter(it => !precisaMarco(it));
   if (!todos.length) { cartao.hidden = true; return; }
-  // 11/12 (escolha do Je): a vez é da miniatura com o número do dia e das compradas nesta data em outro ano;
-  // sem nenhuma delas com foto, volta ao sorteio do dia.
+  // um carrinho só por dia (escolha do Je): 1º os comprados nesta data em outro ano; 2º os que fazem 40, 50 ou 60 anos
+  // de lançamento no ano; 3º os com o número do dia. Sem nenhum deles com foto, volta ao sorteio do dia.
   const [anoHoje, mesHoje, diaHoje] = data.split('-').map(Number);
+  const idade = it => festas ? festas.idade(it, anoHoje) : 0;
+  const compradaHoje = it => { const c = dataCompra(it.dataAq); return c && c.d === diaHoje && c.m === mesHoje && c.a < anoHoje ? c : null; };
   const motivo = it => {
-    const comprada = dataCompra(it.dataAq);
-    if (comprada && comprada.d === diaHoje && comprada.m === mesHoje && comprada.a < anoHoje) {
+    const comprada = compradaHoje(it);
+    if (comprada) {
       const anos = anoHoje - comprada.a;
       return 'Chegou à coleção em ' + fmtData(it.dataAq) + ', faz ' + anos + (anos === 1 ? ' ano' : ' anos') + ' hoje';
     }
+    if (idade(it)) return 'Aniversário de lançamento: ' + idade(it) + ' anos em ' + anoHoje;
     if (parseInt(it.num, 10) === diaHoje) return 'Nº ' + diaHoje + ', o número do dia';
     return '';
   };
-  const doDia = todos.filter(it => motivo(it));
+  const doDia = [compradaHoje, idade, motivo].map(f => todos.filter(f)).find(l => l.length) || [];
   const itens = doDia.length ? doDia : todos;
   let hash = 0;
   for (const letra of chave) hash = (Math.imul(hash, 31) + letra.charCodeAt(0)) >>> 0;
@@ -970,6 +973,7 @@ function renderDia() {
   const src = driveThumb(fotosMarco(it)[0], 720);
   if (foto.getAttribute('src') !== src) foto.src = src;
   $('#diaOcultar').hidden = DIA.previa;
+  if (festas) festas.moldura(idade(it), data + it.id);
   cartao.hidden = false;
 }
 $('#diaPeca').addEventListener('click', e => {

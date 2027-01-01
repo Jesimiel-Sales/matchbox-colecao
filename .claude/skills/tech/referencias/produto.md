@@ -14,7 +14,7 @@ Objetivo do produto: o Marco encontra, mostra e cuida das peças dele sem pedir 
 ## Para quem delegar
 | Assunto | Papel ou skill |
 |---|---|
-| Enfeite, moldura, animação | `designer-colecao` |
+| Enfeite, moldura, animação | `visual.md` |
 | Tela, leitura, toque, contraste | `telas.md` |
 | Fluxo completo e conferência no ar | `fluxo.md` |
 | Código, servidor, desempenho, testes e publicação | `entrega.md` |

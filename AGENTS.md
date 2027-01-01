@@ -30,8 +30,7 @@ O repositório é **público**. Nunca enviar chaves, tokens, IDs de pastas priva
 
 ## UI e UX
 Use as skills em `.claude/skills/`:
-- `tech`: conduz o trabalho inteiro (produto, desenvolvimento e testes, tela, fluxo, publicação). Comece por ela.
-- `designer-colecao`: enfeites e animações.
+- `tech`: conduz o trabalho inteiro (produto, visual, desenvolvimento e testes, tela, fluxo, publicação). Comece por ela.
 - `frontend-design`: direção visual. **O briefing já está dado: tema Matchbox Lesney (amarelo #F5C400, azul #16348A, vermelho #C8201E, Alfa Slab One / Oswald / Source Sans 3).** Não troque a identidade; use a skill para dar personalidade às peças novas dentro dela.
 - `ui-ux-pro-max`: consulta de regras de UX (`python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --domain ux`). Stack: HTML/CSS/JS puro, sem framework.
 - `web-design-guidelines`: revisão final de acessibilidade e UX antes do PR.

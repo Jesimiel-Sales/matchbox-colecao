@@ -15,6 +15,7 @@ const U = `http://127.0.0.1:${site.address().port}/colecao/`;
 const linha = (id, nome, cor, ano) => { const r = Array(30).fill(''); r[0] = 99; r[3] = '1A3'; r[5] = nome; r[6] = cor; r[13] = ano; r[24] = id; r[26] = 'f' + id; return r; };
 falso.abas.Superfast.v.push(linha('S-00002', 'Mercedes Truck', 'Dourado', 1970), linha('S-00005', 'Mercedes Truck', 'Vermelho', 1976), linha('S-00008', 'Mercedes Truck', 'Azul claro', 1976), linha('S-02247', 'Ford Transit', 'Laranja', 1977));
 falso.abas._Config.v.push(['festas', JSON.stringify({ namorados: 'Um <b>recado</b> de teste' })]);
+falso.abas.Superfast.v.find(r => r[24] === 'S-00008')[14] = '2019-01-21';
 rodar('ligarGravacao');
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), erros = []; let semFotos = false;
 
@@ -67,16 +68,21 @@ assert.ok(await mexe('#fsVaral')); await p.click('#fsVaral'); await p.waitForTim
 await abrir(p, '2027-06-12'); await p.waitForSelector('#fsVaral.fs-parada'); await p.waitForTimeout(800); assert.equal(await p.locator('.fs-cena').count(), 0, 'uma vez por dia');
 await p.click('#fsVaral'); assert.ok(await mexe('#fsVaral'), 'toque continua');
 
-// aniversariante: só idade redonda
-assert.equal(await p.locator('#fsNiver').count(), 0, 'Lesney de 1960 não faz idade redonda em 2027');
-await abrir(p, '2027-01-20'); await p.click('[data-aba="Superfast"]'); await p.waitForSelector('#fsNiver');
-assert.equal(await p.textContent('#fsNiver strong'), 'Ford Transit'); assert.match(await p.textContent('#fsNiver .dia-dados'), /^50 anos em 2027 .*lançado em 1977$/);
-await p.locator('#fsNiver').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#fsNiver img').src.startsWith('data:')); await p.waitForTimeout(2800); await foto(p, '4-aniversariante');
+// um carrinho só por dia: comprado na data > idade redonda de lançamento (com moldura) > número do dia
+assert.equal(await p.locator('.fs-niver').count(), 0, 'Lesney de 1960 não faz idade redonda em 2027');
+await abrir(p, '2027-01-20'); await p.click('[data-aba="Superfast"]'); await p.waitForSelector('.fs-niver');
+assert.equal(await p.textContent('#diaNome'), 'Ford Transit'); assert.equal(await p.textContent('#diaMotivo'), 'Aniversário de lançamento: 50 anos em 2027'); assert.equal(await p.textContent('.fs-n'), '50');
+assert.equal(await p.locator('.dia:visible').count(), 1, 'um cartão só');
+assert.ok(await p.evaluate(() => document.querySelector('#fsParar').getBoundingClientRect().right < document.querySelector('#fab').getBoundingClientRect().left), 'o + não cobre o botão');
+await p.locator('#dia').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#diaFoto').src.startsWith('data:')); await p.waitForTimeout(2800); await foto(p, '4-aniversariante');
 assert.ok(await p.evaluate(() => { const j = document.querySelector('.fs-janela').getBoundingClientRect(), c = document.querySelector('.fs-caixa').getBoundingClientRect(); return j.left >= c.left && j.right <= c.right; }), 'moldura dentro do cartão');
-assert.ok(await mexe('#fsNiver')); await p.click('#fsNiver .dia-acoes button'); await p.waitForTimeout(100); assert.ok(!await mexe('#fsNiver')); assert.equal(await p.textContent('#fsNiver .dia-acoes button'), 'Continuar animação');
-await p.click('#fsNiver .dia-peca'); await p.waitForSelector('#pDetalhe.aberto'); assert.match(await p.textContent('#pDetalhe'), /Ford Transit/); await p.goBack();
-await abrir(p, '2026-12-30'); await p.click('[data-aba="Superfast"]'); await p.waitForTimeout(500); assert.ok(!/Ford/.test(await p.evaluate(() => document.querySelector('#fsNiver strong')?.textContent || '')), '49 anos não conta');
-await abrir(p, '2027-01-21'); await p.click('[data-aba="Superfast"]'); await p.waitForSelector('#fsNiver'); await p.click('#diaOcultar'); await p.waitForSelector('#fsNiver', { state: 'detached' });
+assert.ok(await mexe('#dia')); await p.click('#fsParar'); await p.waitForTimeout(100); assert.ok(!await mexe('#dia')); assert.equal(await p.textContent('#fsParar'), 'Continuar');
+await p.click('#diaPeca'); await p.waitForSelector('#pDetalhe.aberto'); assert.match(await p.textContent('#pDetalhe'), /Ford Transit/); await p.goBack();
+await p.click('[data-aba="Lesney"]'); await p.waitForSelector('.fs-niver', { state: 'detached' }); assert.ok(await p.isVisible('.dia-foto > #diaFoto')); assert.equal(await p.locator('#fsParar,.fs-luva').count(), 0, 'sem aniversário, volta ao cartão comum');
+await abrir(p, '2027-01-21'); await p.click('[data-aba="Superfast"]'); await p.waitForSelector('#dia:visible');
+assert.match(await p.textContent('#diaMotivo'), /^Chegou à coleção em .*faz 8 anos hoje$/); assert.equal(await p.locator('.fs-niver').count(), 0, 'aniversário de compra: só a frase'); await foto(p, '6-compra');
+await p.click('#diaOcultar'); await p.waitForSelector('#dia', { state: 'hidden' });
+await abrir(p, '2026-12-30'); await p.click('[data-aba="Superfast"]'); await p.waitForSelector('.fs-niver'); assert.equal(await p.textContent('#diaNome'), 'Mercedes Truck'); assert.match(await p.textContent('#diaDados'), /1976/); // em 2026, 1976 faz 50; o de 1977 faz 49 e não conta
 
 // sem foto: entra o desenho; com "reduzir movimento", nada se mexe
 semFotos = true; const r = await celular({ reducedMotion: 'reduce' }); await r.p.addLocatorHandler(r.p.locator('dialog.parabens[open]'), d => d.locator('button').last().click());

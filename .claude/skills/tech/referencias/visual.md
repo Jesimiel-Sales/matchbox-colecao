@@ -1,18 +1,13 @@
----
-name: designer-colecao
-description: Avalia a qualidade visual de enfeites, molduras, animações e cenas comemorativas do aplicativo da coleção Matchbox do Marco. Use ao criar ou mudar qualquer peça visual (tema de feriado, moldura de aniversário, cena de setembro, Halloween, Natal) e antes de mostrar opções ao Je.
----
-
 # Designer da coleção
 
 Pergunta central: **parece feito para a Matchbox, ou serviria para qualquer aplicativo?** A miniatura é a estrela; o enfeite é a moldura.
 
 ## Passos
 1. Escrever em uma frase a ideia da peça e o momento principal (o que ele lembra depois).
-2. Medir: `node .claude/skills/designer-colecao/scripts/conferir.mjs <arquivo.html> <pasta>` (`CHROME=/usr/bin/google-chrome`). Grava quadros da animação em 360 px e aponta falhas objetivas.
+2. Medir: `node .claude/skills/tech/scripts/conferir.mjs <arquivo.html> <pasta>` (`CHROME=/usr/bin/google-chrome`). Grava quadros da animação em 360 px e aponta falhas objetivas.
 3. Olhar **todos os quadros**, não só o final: o meio da animação também é visto.
 4. Dar nota de 0 a 2 em cada critério. Publicar só com 14 de 16 ou mais e nenhum zero. Refazer o que ficou abaixo; não enfeitar mais para compensar.
-5. Passar depois pela skill `tech`, papel Tela (toque, contraste, leitura) e pelo fluxo real. Mostrar ao Je a nota e o que foi refeito.
+5. Passar depois pela `telas.md` (toque, contraste, leitura) e pelo fluxo real. Mostrar ao Je a nota e o que foi refeito.
 
 ## Critérios
 | Critério | 2 pontos quando |

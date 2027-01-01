@@ -11,7 +11,7 @@ Três papéis, um por vez. **Quem programou não aprova olhando só o próprio r
 ## 2. Testar (QAE)
 - Todo defeito vira teste que **falha sem a correção** e passa com ela. Conferir as duas coisas.
 - `node .claude/skills/tech/scripts/entrega.mjs testar` e olhar as telas que ele indica.
-- Mudou tela: `telas.md`. Mudou enfeite: `designer-colecao`.
+- Mudou tela: `telas.md`. Mudou enfeite: `visual.md`.
 - Desempenho: medir antes e depois, no mesmo cenário, e dizer que é simulação quando for.
 
 | Risco | Exemplo | Exigência a mais |
