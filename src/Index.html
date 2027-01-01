@@ -224,6 +224,7 @@ details ol{margin:8px 0 0;padding-left:20px;line-height:1.5;font-size:15px}
 .vistas button{flex:1;min-height:48px;min-width:48px;border:none;background:none;color:var(--cinza);padding:6px 0 4px;border-top:2px solid transparent;margin-top:-1px}
 .vistas button.on{color:var(--azul);border-top-color:var(--azul)}
 .vistas select,.vistas input{flex:0 0 auto;margin:4px 0 0 6px;border:1px solid var(--linha);border-radius:6px;background:#fff;color:var(--azul);font:inherit;font-size:16px;padding:4px 6px;min-height:44px;align-self:center}
+.vistas select{flex:0 1 auto;min-width:0}
 .vistas input{width:84px}
 /* Conquistas */
 .conquistas-atalho,.conquistas-voltar,.conquista-aviso .btn,.parabens-card .btn{min-width:48px;min-height:48px;touch-action:manipulation}
@@ -534,7 +535,7 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
 
   <section class="busca" id="busca">
     <div class="busca-linha">
-      <input id="q" type="search" placeholder="Buscar nome, código Mack, cor, roda…" autocomplete="off">
+      <input id="q" type="search" aria-label="Buscar na coleção" placeholder="Buscar nome, código Mack, cor, roda…" autocomplete="off">
       <button class="btn-cam" id="btnCam" aria-label="Buscar por foto" title="Buscar por foto"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
     </div>
     <div class="vistas" id="vistas">
@@ -555,17 +556,17 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
   </section>
 
   <section class="painel" id="pForm" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2 id="fTitulo">Nova miniatura</h2><button class="btn-ico" id="fSalvarTopo">Salvar</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2 id="fTitulo">Nova miniatura</h2><button class="btn-ico" id="fSalvarTopo">Salvar</button></div>
     <form class="conteudo" id="form" autocomplete="off" novalidate></form>
   </section>
 
   <section class="painel" id="pFotoBusca" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Buscar por foto</h2><button class="btn-ico" id="fbOutra">Outra foto</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Buscar por foto</h2><button class="btn-ico" id="fbOutra">Outra foto</button></div>
     <div class="conteudo" id="fbConteudo"></div>
   </section>
 
   <section class="painel" id="pProcura" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Lista de procura</h2><button class="btn-ico" id="prCompartilhar">Enviar</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Lista de procura</h2><button class="btn-ico" id="prCompartilhar">Enviar</button></div>
     <div class="conteudo" id="prConteudo"></div>
   </section>
 
@@ -575,32 +576,32 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
   </section>
 
   <section class="painel" id="pComparar" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2 id="cTitulo">Comparar</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2 id="cTitulo">Comparar</h2></div>
     <div class="conteudo" id="cConteudo"></div>
   </section>
 
   <section class="painel" id="pEditor" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" id="edCancelar">&larr;</button><h2 id="edTitulo">Ajustar foto</h2><button class="btn-ico" id="edSalvar">Salvar</button></div>
+    <div class="painel-topo"><button class="btn-ico" id="edCancelar" aria-label="Voltar">&larr;</button><h2 id="edTitulo">Ajustar foto</h2><button class="btn-ico" id="edSalvar">Salvar</button></div>
     <div class="conteudo" id="edConteudo"></div>
   </section>
 
   <section class="painel" id="pEnq" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Enquadrar miniatura</h2><button class="btn-ico" id="enqSalvar">Salvar</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Enquadrar miniatura</h2><button class="btn-ico" id="enqSalvar">Salvar</button></div>
     <div class="conteudo" id="enqConteudo"></div>
   </section>
 
   <section class="painel" id="pValores" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Valores da coleção</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Valores da coleção</h2></div>
     <div class="conteudo" id="vConteudo"></div>
   </section>
 
   <section class="painel" id="pInstalar" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Ícone na tela do celular</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Ícone na tela do celular</h2></div>
     <div class="conteudo" id="iConteudo"></div>
   </section>
 
   <section class="painel" id="pSeg" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Segurança dos dados</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Segurança dos dados</h2></div>
     <div class="conteudo" id="sConteudo"></div>
   </section>
 

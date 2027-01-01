@@ -49,6 +49,12 @@ const grupos = pedidos.filter(x => x.acao === 'fotos'), ids = grupos.flatMap(x =
 assert.equal(new Set(ids).size, ids.length, 'nenhuma foto pedida duas vezes'); assert.ok(grupos.some(x => x.ids.length > 1), 'fotos em grupos');
 await p.waitForTimeout(1500); await foto(p, '3-colecao');
 
+// celular estreito: nada passa da largura; busca vazia não manda tocar no + escondido
+const tam = p.viewportSize(); await p.setViewportSize({ width: 360, height: 740 }); await p.waitForTimeout(200);
+assert.ok(await p.evaluate(() => document.querySelector('#irPara').getBoundingClientRect().right <= 360 && document.documentElement.scrollWidth <= 360), 'cabe em 360 px');
+await p.setViewportSize(tam); await p.fill('#q', 'zzzz'); await p.waitForSelector('#lista .vazio'); assert.doesNotMatch(await p.textContent('#lista'), /Toque em \+/);
+await p.fill('#q', ''); await p.waitForSelector('#lista [data-id]');
+
 // ficha sem controles de gravação
 await p.evaluate(() => document.querySelector('#lista [data-id]').click()); await p.waitForSelector('#pDetalhe.aberto');
 await p.waitForTimeout(800); await foto(p, '4-ficha');
@@ -59,7 +65,7 @@ await p.goBack(); await p.waitForFunction(() => !document.querySelector('#pDetal
 assert.match(p.url(), /app\.html/);
 await p.click('#btnMenu'); const menu = await p.evaluate(() => [...document.querySelectorAll('#menuNav button')].filter(x => x.checkVisibility()).map(x => x.textContent));
 console.log('Menu:', menu.join(' | ')); assert.ok(menu.includes('Sair deste aparelho') && !menu.some(t => /Lixeira|Segurança|Gerar/.test(t)));
-await foto(p, '5-menu'); await p.click('#menuNav [data-m=fechar]');
+assert.match(await p.textContent('#menuNav'), /para consultar/); await foto(p, '5-menu'); await p.click('#menuNav [data-m=fechar]');
 assert.equal(falso.gravou, 0, 'nada foi gravado na planilha');
 
 // dados novos: abre com o que tem e avisa
@@ -84,9 +90,14 @@ const o = await celular(false); rodar('gerarConvite');
 await o.p.goto(U + '#convite=' + falso.registro.at(-1).split('#convite=')[1]); await o.p.waitForSelector('#aceitar:visible');
 assert.equal(await o.p.evaluate(() => location.hash), ''); await foto(o.p, '7-convite');
 await o.p.click('#aceitar'); await o.p.waitForSelector('#abrir:visible'); await foto(o.p, '8-instalar');
-const cdp = await o.c.newCDPSession(o.p); assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors, []);
+const cdp = await o.c.newCDPSession(o.p); assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter(x => x.errorId !== 'in-incognito'), []);
 await o.p.click('#abrir'); await o.p.waitForURL('**/app.html'); await pronto(o.p);
 falso.props.USUARIOS = ''; await o.p.reload(); await o.p.waitForSelector('#fEmail:visible');
+
+// convite já usado: oferece a entrada por código em vez de um botão que não resolve
+const x = await celular(false); await x.p.goto(U + '#convite=' + 'a'.repeat(64)); await x.p.click('#aceitar'); await x.p.waitForSelector('#fEmail:visible');
+assert.ok(!await x.p.isVisible('#aceitar')); assert.match(await x.p.textContent('#titulo'), /não vale mais/);
+await x.p.evaluate(() => dispatchEvent(new Event('appinstalled'))); assert.doesNotMatch(await x.p.textContent('#texto'), /Apague/, 'o app de antes ainda é usado para cadastrar');
 
 // sem servidor configurado: continua sendo só o atalho do app antigo
 comApi = false; const v = await celular(false); await v.p.goto(U + '#AKfycb' + 'x'.repeat(40)); await v.p.waitForSelector('#abrir:visible');

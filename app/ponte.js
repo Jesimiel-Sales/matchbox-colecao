@@ -103,6 +103,8 @@
         await MBX.servidor({ acao: 'sair' }).catch(() => {}); sair();
       };
       document.querySelector('#menuNav [data-m=fechar]').before(b);
+      const n = document.createElement('div'); n.className = 'info'; n.textContent = 'Este aplicativo é para consultar. Para cadastrar ou mudar algo, use o app de antes.';
+      document.querySelector('#menuNav h3').after(n);
     });
   });
   navigator.serviceWorker?.register('sw.js').catch(() => {});

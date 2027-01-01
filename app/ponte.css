@@ -7,3 +7,4 @@
 #mbxFaixa[hidden]{display:none}#mbxFaixa span{flex:1}
 #mbxFaixa button{min-height:48px;padding:0 16px;border:0;border-radius:8px;background:#F5C400;color:#16348A;font:700 16px 'Source Sans 3',system-ui,sans-serif}
 #mbxFaixa button[hidden]{display:none}#mbxFaixa button:focus-visible{outline:3px solid #fff}
+#lista small,#dConteudo small{font-size:14px}

@@ -7,7 +7,8 @@
   const mostrar = (...ids) => TELAS.forEach(i => { $(i).hidden = !ids.includes(i); });
   let convite = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; if (!$('passos').hidden) mostrar('instalar', 'abrir'); });
-  addEventListener('appinstalled', () => { mostrar('abrir'); dizer('Pronto', 'O Matchbox está na tela do celular. Apague o atalho antigo, sem a imagem.'); });
+  addEventListener('appinstalled', () => { mostrar('abrir'); dizer('Pronto', MBX.api ? 'O Matchbox está na tela do celular. Ele é para consultar. Para cadastrar ou mudar algo, continue usando o app de antes.'
+    : 'O Matchbox está na tela do celular. Apague o atalho antigo, sem a imagem.'); });
   $('instalar').onclick = async () => {
     if (!convite) return;
     const c = convite; convite = null; c.prompt();
@@ -29,13 +30,21 @@
 
     const ocupar = async (botao, espera, f) => {
       const t = botao.textContent; botao.disabled = true; botao.textContent = espera;
-      try { await f(); } catch (e) { $('texto').textContent = e.message; } finally { botao.disabled = false; botao.textContent = t; }
+      try { await f(); } catch (e) { $('texto').textContent = e.message + (/^Código errado/.test(e.message) ? ' Confira os números ou toque em “Receber outro código”.' : ''); } finally { botao.disabled = false; botao.textContent = t; }
     };
     const pedirEmail = () => { dizer('Entrar no Matchbox', 'Você recebe um código por e-mail. É só uma vez neste aparelho.'); mostrar('fEmail'); };
     if (m) {
       // entra só com um toque: a prévia do link no WhatsApp não gasta o convite
       dizer('Bem-vindo', 'Toque no botão para entrar na coleção.'); mostrar('aceitar');
-      $('aceitar').onclick = () => ocupar($('aceitar'), 'Entrando...', async () => { MBX.entrou((await MBX.servidor({ acao: 'convite', convite: m[1] })).token); dentro(); });
+      $('aceitar').onclick = () => ocupar($('aceitar'), 'Entrando...', async () => { 
+        let r;
+        try { r = await MBX.servidor({ acao: 'convite', convite: m[1] }); }
+        catch (e) {
+          if (e.rede) throw e; // sem internet o convite continua valendo
+          dizer('Este convite não vale mais', 'Digite seu e-mail para receber um código, ou peça outro convite ao Je.'); mostrar('fEmail'); return;
+        }
+        MBX.entrou(r.token); dentro();
+      });
     } else pedirEmail();
     $('fEmail').onsubmit = e => {
       e.preventDefault();
