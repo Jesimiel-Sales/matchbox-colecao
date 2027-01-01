@@ -3,11 +3,11 @@
 As telas são as de `src/Index.html`. `tools/montar.mjs` gera, a partir delas:
 
 - `dist/app`: o aplicativo, copiado para a pasta `colecao/` do repositório `jesimiel-sales.github.io` (não editar lá).
-- `dist/api`: o servidor, um projeto Apps Script **separado** do app antigo. Ele roda como o dono da planilha e aceita pedidos da internet, por isso exige login, só tem funções de leitura e não serve página HTML. Nunca publicar `src/` com esse tipo de acesso: o app antigo ficaria aberto sem login.
+- `dist/api`: o servidor, um projeto Apps Script **separado** do app antigo. Ele roda como o dono da planilha e aceita pedidos da internet, por isso exige login, confere cada argumento antes de ler ou gravar e não serve página HTML. Nunca publicar `src/` com esse tipo de acesso: o app antigo ficaria aberto sem login.
 
 | Arquivo | Papel |
 |---|---|
-| `api/Api.gs` | Login, sessões e limites do que pode ser lido |
+| `api/Api.gs` | Login, sessões e limites do que pode ser lido e gravado |
 | `app/entrada.js` | Login, convite e instalação |
 | `app/ponte.js` | Substitui o `google.script`: dados e fotos guardados no aparelho |
 | `app/config.js` | Id da implantação do servidor |
@@ -15,9 +15,18 @@ As telas são as de `src/Index.html`. `tools/montar.mjs` gera, a partir delas:
 Conferir: `node tools/check.mjs && node tools/montar.mjs && node testes/servidor.mjs && node testes/fotos.mjs && node testes/aplicativo.mjs`
 
 ## Etapas
-1. **Consulta** (esta): catálogo, fichas e fotos, também sem internet para o que já foi visto.
-2. Cadastro, edição e fotos. Antes, desligar a gravação no app antigo: a trava que evita duas gravações ao mesmo tempo não vale entre projetos diferentes.
+1. **Consulta**: catálogo, fichas e fotos, também sem internet para o que já foi visto.
+2. **Cadastro, edição e fotos** (esta), só com internet. Cópias de segurança, planilha para baixar e busca por foto continuam no app antigo, para o Je.
 3. Gravação sem internet, se fizer falta.
+
+## Virada: só um dos dois grava
+A trava que evita duas gravações ao mesmo tempo não vale entre projetos diferentes. A chave `gravar_em` da aba `_Config` diz quem grava (vazia = app antigo). Ordem:
+1. Publicar o servidor com a etapa 2 e autorizar de novo no editor (`conferir`): a permissão do Drive passa de leitura para leitura e escrita. Ele ainda recusa gravações.
+2. Mesclar na `main`: o app antigo passa a respeitar a chave. Antes disso, **não** ligar: os dois gravariam.
+3. Fazer uma cópia de segurança da planilha e rodar `ligarGravacao` no editor do servidor.
+4. Publicar as telas (`dist/app`) no site.
+
+Voltar atrás: `desligarGravacao`. Restaurar uma cópia pelo app antigo ou pela planilha continua possível; fazer isso com o Marco fora do aplicativo.
 
 ## Ligar o servidor (Je, uma vez)
 1. Em https://script.google.com, com a conta dona da planilha: **Novo projeto**, nome `Matchbox - servidor do aplicativo`.

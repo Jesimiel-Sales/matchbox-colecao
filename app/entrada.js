@@ -7,8 +7,7 @@
   const mostrar = (...ids) => TELAS.forEach(i => { $(i).hidden = !ids.includes(i); });
   let convite = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; if (!$('passos').hidden) mostrar('instalar', 'abrir'); });
-  addEventListener('appinstalled', () => { mostrar('abrir'); dizer('Pronto', MBX.api ? 'O Matchbox está na tela do celular. Ele é para consultar. Para cadastrar ou mudar algo, continue usando o app de antes.'
-    : 'O Matchbox está na tela do celular. Apague o atalho antigo, sem a imagem.'); });
+  addEventListener('appinstalled', () => { mostrar('abrir'); dizer('Pronto', 'O Matchbox está na tela do celular. Use sempre o ícone da caixa amarela.'); });
   $('instalar').onclick = async () => {
     if (!convite) return;
     const c = convite; convite = null; c.prompt();

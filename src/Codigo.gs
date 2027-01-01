@@ -253,10 +253,21 @@ function withLock_(fn, timeoutMs) {
   finally { try { lock.releaseLock(); } catch (e) { /* já liberada */ } }
 }
 
+/** O app antigo e o aplicativo instalável são projetos diferentes e a trava de um não vale no outro.
+ *  Por isso só um grava: a chave "gravar_em" da aba _Config diz qual (vazia = o antigo). Ver docs/APLICATIVO.md. */
+function gravar_(fn, timeoutMs) {
+  return withLock_(() => {
+    const novo = typeof ACESSO !== 'undefined', vale = cfgGet_('gravar_em') === 'novo';
+    if (novo !== vale) throw new Error(novo ? 'Os cadastros ainda são feitos no app de antes.'
+      : 'Os cadastros agora são feitos no aplicativo novo, o ícone da caixa amarela.');
+    return fn();
+  }, timeoutMs);
+}
+
 /** Inclui (sem id) ou edita (com id) um item. Retorna o item como ficou gravado. */
 function saveItem(name, item) {
   let refreshPhotos = false;
-  const saved = withLock_(() => {
+  const saved = gravar_(() => {
     const sh = sheet_(name);
     if (!item.nome || !String(item.nome).trim()) throw new Error('Informe o nome do modelo.');
     if (item.id) {
@@ -297,7 +308,7 @@ function saveItem(name, item) {
 
 /** Exclusão segura: a linha vai para a aba _Lixeira e pode ser restaurada. */
 function deleteItem(name, id) {
-  return withLock_(() => {
+  return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const item = rowToItem_(name, sh.getRange(row, 1, 1, width_()).getValues()[0]);
@@ -317,7 +328,7 @@ function listTrash() {
 }
 
 function restoreItem(linhaLixeira) {
-  return withLock_(() => {
+  return gravar_(() => {
     const lx = ss_().getSheetByName('_Lixeira');
     const r = lx.getRange(linhaLixeira, 1, 1, 5).getValues()[0];
     const name = r[1], item = JSON.parse(r[4]);
@@ -335,7 +346,7 @@ function restoreItem(linhaLixeira) {
 /** Grava a foto de referência escolhida. Não acessa sites: usa a cópia que já está no banco de imagens. */
 function setFotoRef(name, id, url, driveId, daVariacao) {
   const valor = !url ? '' : (daVariacao ? 'var:' : '') + (driveId ? 'drive:' + driveId + '|' + url : url);
-  return withLock_(() => {
+  return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     sh.getRange(row, APP.TECH_COL + 1).setValue(valor);
@@ -383,7 +394,7 @@ function uploadPhoto(name, id, dataUrl) {
   try { file.setDescription(descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
   let gravada = false;
   try {
-    return withLock_(() => {
+    return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const cell = sh.getRange(row, APP.TECH_COL + 2);
@@ -402,7 +413,7 @@ function uploadPhoto(name, id, dataUrl) {
 }
 
 function removePhoto(name, id, fileId) {
-  const remaining = withLock_(() => {
+  const remaining = gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const cell = sh.getRange(row, APP.TECH_COL + 2);
@@ -817,7 +828,7 @@ function corrigirReferenciasMack() {
 
 /** Grava a foto principal do item e o enquadramento da miniatura: "<id da foto ou ref>|x,y,largura,altura" (frações da imagem). */
 function setCapa(name, id, valor) {
-  return withLock_(() => {
+  return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const v = String(valor || '').slice(0, 200);
@@ -1053,7 +1064,7 @@ function trocarFotoFundo(name, id, fid, dataUrl) {
   const novo = pasta.createFile(Utilities.newBlob(bytes, 'image/jpeg', orig.getName()));
   try { novo.setDescription(orig.getDescription() || descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
   try {
-    withLock_(() => {
+    gravar_(() => {
       const sh = sheet_(name), row = findRow_(sh, id);
       if (!row) throw new Error('Item não encontrado: ' + id);
       const cFotos = sh.getRange(row, APP.TECH_COL + 2), cCapa = sh.getRange(row, APP.TECH_COL + 5);

@@ -2,7 +2,7 @@
  * Porta de entrada do aplicativo instalável da coleção.
  *
  * Roda num projeto Apps Script SEPARADO do app antigo, como o dono da planilha, e aceita pedidos
- * da internet. Por isso: nada sai sem sessão, só passam as funções de LEITURA e nenhuma página
+ * da internet. Por isso: nada sai sem sessão, só passam as funções de LEITURA e GRAVACAO e nenhuma página
  * HTML é servida aqui (uma página HTML daria acesso a google.script.run com as permissões do dono).
  *
  * Propriedades do script (Configurações do projeto):
@@ -18,8 +18,23 @@ const LEITURA = {
   getReferenceJson: a => getReferenceJson(aba_(a[0]), a[1] && typeof a[1] === 'object' ? a[1] : {}),
   getBamca: a => getBamca(aba_(a[0]), String(a[1] || '')),
   getDrivePhoto: a => { fotosPermitidas_([a[0]]); return getDrivePhoto(a[0], 1200); },
-  getImageData: a => getImageData(urlReferencia_(a[0]))
+  getImageData: a => getImageData(urlReferencia_(a[0])),
+  listTrash: a => listTrash()
 };
+/* As funções de src/ confiam em quem chama; aqui cada argumento é conferido antes. */
+const GRAVACAO = {
+  saveItem: a => { const n = aba_(a[0]), it = itemLimpo_(n, a[1]); if (it.id) semMudanca_(n, it.id, a[2]); return saveItem(n, it); },
+  deleteItem: a => deleteItem(aba_(a[0]), idItem_(a[0], a[1])),
+  restoreItem: a => { if (!Number.isInteger(a[0]) || a[0] < 2) throw falha_('Item da lixeira inválido.'); return restoreItem(a[0]); },
+  setFotoRef: a => setFotoRef(aba_(a[0]), idItem_(a[0], a[1]), a[2] ? urlReferencia_(a[2]) : '', idDrive_(a[3]), a[4] === true),
+  uploadPhoto: a => { const n = aba_(a[0]), id = idItem_(n, a[1]); itemAtual_(n, id); return uploadPhoto(n, id, jpeg_(a[2])); },
+  removePhoto: a => { const n = aba_(a[0]), id = idItem_(n, a[1]); fotoDoItem_(n, id, a[2]); const r = removePhoto(n, id, a[2]); CacheService.getScriptCache().remove('ids_fotos'); return r; },
+  setCapa: a => { const n = aba_(a[0]), id = idItem_(n, a[1]); return setCapa(n, id, capaLimpa_(n, id, a[2])); },
+  setProcura: a => setProcura((Array.isArray(a[0]) ? a[0] : []).filter(x => x && typeof x === 'object'))
+};
+
+/** Mensagens de src/ que podem chegar à tela; as outras ficam só no registro. */
+const AVISOS = /^(Informe o nome|Item [LS]-|Item não encontrado|Este item já está|A planilha está ocupada|Os cadastros |Formato de imagem|A foto não está)/;
 
 function doGet() { return ContentService.createTextOutput('Servidor da coleção: no ar.'); }
 
@@ -36,11 +51,12 @@ function doPost(e) {
       else if (p.acao === 'sair') { props_().deleteProperty(s.chave); r = { ok: true }; }
       else if (p.acao === 'fotos') r = { ok: true, r: fotos_(p.ids) };
       else if (p.acao === 'chamar' && Object.prototype.hasOwnProperty.call(LEITURA, p.fn)) r = { ok: true, r: LEITURA[p.fn](Array.isArray(p.args) ? p.args : []) };
-      else r = { erro: 'Nesta fase o aplicativo é só para consulta.' };
+      else if (p.acao === 'chamar' && Object.prototype.hasOwnProperty.call(GRAVACAO, p.fn)) r = { ok: true, r: umaVez_(s.email, p.pedido, () => GRAVACAO[p.fn](Array.isArray(p.args) ? p.args : [])) };
+      else r = { erro: 'O aplicativo não tem esta função.' };
     }
   } catch (err) {
     console.error(err && err.stack || err);
-    r = { erro: err && err.publico ? err.message : 'O servidor não conseguiu responder. Tente de novo.' };
+    r = { erro: err && (err.publico || AVISOS.test(err.message)) ? err.message : 'O servidor não conseguiu responder. Tente de novo.' };
   }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -135,6 +151,7 @@ function encerrarSessoes() { const p = props_(); p.getKeys().filter(k => k.index
 function conferir() {
   const d = JSON.parse(getData());
   console.log(d.sheets.Lesney.length + ' Lesney, ' + d.sheets.Superfast.length + ' Superfast');
+  console.log('Quem grava: ' + (cfgGet_('gravar_em') === 'novo' ? 'o aplicativo novo' : 'o app antigo') + '. Pasta das fotos: ' + folder_('pasta_fotos_id', 'Matchbox • Fotos da coleção').getName());
   const ids = Object.keys(idsDeFotos_()).slice(0, 2);
   console.log('Fotos de teste: ' + Object.values(fotos_(ids)).map(x => x ? Math.round(x.length / 1024) + ' KB' : 'falhou').join(', '));
   console.log('E-mails autorizados: ' + String(props_().getProperty('USUARIOS') || '').split(',').filter(email_).length + '. Envios de e-mail restantes hoje: ' + MailApp.getRemainingDailyQuota());
@@ -167,6 +184,67 @@ function urlReferencia_(u) {
   if (!/^https?:\/\/(www\.)?(fcarnahan\.com|vbd2-archive\.in-nz\.com|bamca\.org)\/[^\s@]*$/i.test(String(u || ''))) throw falha_('Endereço de imagem não permitido.');
   return u;
 }
+
+/* ---------------------------------------------------------------- limites do que pode ser gravado */
+
+/** Se a internet cair no meio, o aplicativo repete o pedido com o mesmo número: a resposta guardada evita gravar duas vezes. */
+function umaVez_(email, pedido, fn) {
+  if (!/^[0-9a-f-]{36}$/.test(pedido || '')) throw falha_('Pedido inválido. Recarregue o aplicativo.');
+  const c = CacheService.getScriptCache(), k = 'ped:' + hash_(email + pedido);
+  const antes = travar_(() => { const v = c.get(k); if (!v) c.put(k, '...', 400); return v; });
+  if (antes === '...') throw falha_('O pedido anterior ainda está sendo gravado. Espere um minuto e tente de novo.');
+  if (antes) return JSON.parse(antes).r;
+  let r;
+  try { r = fn(); } catch (e) { c.remove(k); throw e; }
+  try { c.put(k, JSON.stringify({ r: r }), 21600); } catch (e) { c.put(k, '...', 21600); }
+  return r;
+}
+function idItem_(n, id) { if (typeof id !== 'string' || !/^[LS]-\d{5,}$/.test(id) || id[0] !== SCHEMA[aba_(n)].prefix) throw falha_('Item inválido.'); return id; }
+function idDrive_(id) { if (id == null || id === '') return null; if (typeof id !== 'string' || !/^[\w-]{10,100}$/.test(id)) throw falha_('Foto inválida.'); return id; }
+function itemAtual_(n, id) {
+  const sh = sheet_(n), row = findRow_(sh, id);
+  if (!row) throw falha_('Item não encontrado: ' + id);
+  return rowToItem_(n, sh.getRange(row, 1, 1, width_()).getValues()[0]);
+}
+/** Só campos do cadastro. "fotos" fica de fora: com ele daria para apontar para qualquer arquivo do Drive do dono. */
+function itemLimpo_(n, o) {
+  if (!o || typeof o !== 'object') throw falha_('Cadastro inválido.');
+  const it = {}, ok = (k, v) => {
+    if (v === null || v === undefined) v = '';
+    if (typeof v !== 'string' && typeof v !== 'number') throw falha_('Cadastro inválido.');
+    if (String(v).length > 1000) throw falha_('Texto longo demais.');
+    it[k] = typeof v === 'string' ? v.replace(/^[\s=]+/, '') : v; // texto que começa com "=" viraria fórmula na planilha
+  };
+  SCHEMA[n].fields.map(f => f[0]).concat('manuais').forEach(k => { if (Object.prototype.hasOwnProperty.call(o, k)) ok(k, o[k]); });
+  if (o.id) it.id = idItem_(n, o.id);
+  return it;
+}
+/** O aplicativo abre com a cópia do aparelho: não deixa uma edição feita sobre dados antigos apagar outra mais nova. */
+function semMudanca_(n, id, visto) {
+  if (String(itemAtual_(n, id).atualizado || '') !== String(visto || ''))
+    throw falha_('Esta miniatura mudou em outro aparelho. No menu, toque em “Recarregar dados da planilha” e edite de novo.');
+}
+function jpeg_(d) {
+  if (typeof d !== 'string' || d.length > 8e6 || !/^data:image\/jpeg;base64,\/9j\//.test(d.slice(0, 40)) || /[^A-Za-z0-9+\/=]/.test(d.slice(23))) throw falha_('Foto inválida ou grande demais.');
+  return d;
+}
+/** removePhoto apaga o arquivo pedido: aqui só passa foto que está neste item. */
+function fotoDoItem_(n, id, foto) {
+  if (typeof foto !== 'string' || !foto || String(itemAtual_(n, id).fotos || '').split(';').indexOf(foto) < 0) throw falha_('A foto não está neste item.');
+  return foto;
+}
+function capaLimpa_(n, id, v) {
+  v = String(v || '');
+  if (v === '' || v === 'ref') return v;
+  if (!/^[\w-]+(\|([\d.]{1,8}(,[\d.]{1,8}){3})?)?$/.test(v)) throw falha_('Enquadramento inválido.');
+  fotoDoItem_(n, id, v.split('|')[0]);
+  return v;
+}
+
+/** Rode no editor SÓ depois de o app antigo estar publicado com esta mesma versão de src/. Daí em diante só o aplicativo novo grava. */
+function ligarGravacao() { withLock_(() => cfgSet_('gravar_em', 'novo')); conferir(); }
+/** Volta tudo: quem grava é o app antigo. */
+function desligarGravacao() { withLock_(() => cfgSet_('gravar_em', 'antigo')); conferir(); }
 
 /** Várias fotos reduzidas (800 px) num pedido só. Devolve { id: data URL ou null }. */
 function fotos_(ids) {

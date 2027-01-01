@@ -8,10 +8,14 @@ class Aba {
   constructor(v, colunas = 30) { this.v = v; this.colunas = colunas; }
   getLastRow() { return this.v.length; }
   getMaxColumns() { return this.colunas; }
+  insertRowAfter(l) { falso.gravou++; this.v.splice(l, 0, Array(this.colunas).fill('')); }
+  deleteRow(l) { falso.gravou++; this.v.splice(l - 1, 1); }
+  appendRow(r) { falso.gravou++; this.v.push([...r]); }
   getRange(l, c, nl = 1, nc = 1) {
     const ler = () => Array.from({ length: nl }, (_, i) => Array.from({ length: nc }, (_, j) => this.v[l - 1 + i]?.[c - 1 + j] ?? ''));
     return {
       getValues: ler, getValue: () => ler()[0][0], getDisplayValues: () => ler().map(x => x.map(String)),
+      setValue: x => { falso.gravou++; this.v[l - 1][c - 1] = x; },
       setValues: m => { falso.gravou++; m.forEach((r, i) => r.forEach((x, j) => { this.v[l - 1 + i][c - 1 + j] = x; })); },
       createTextFinder: t => ({ matchEntireCell: () => ({ findNext: () => { const i = ler().findIndex(r => r[0] === t); return i < 0 ? null : { getRow: () => l + i }; } }) })
     };
@@ -24,8 +28,8 @@ const lesney = Array.from({ length: 40 }, (_, i) => linha({ 1: i + 1, 3: i + 1 +
 const sf = [linha({ 1: 1, 4: '1A1', 6: 'Superfast teste', 7: 'azul', 14: 1970, 25: 'S-00001', 27: 'fotoS1' })];
 
 export const falso = {
-  gravou: 0, emails: [], pedidos: [], agora: 0, props: { SS_ID: 'planilha', USUARIOS: 'marco@exemplo.com, JE@exemplo.com', CONVITE_PARA: 'marco@exemplo.com' }, cache: new Map(), registro: [],
-  abas: { Lesney: new Aba([[], [], cab, ...lesney]), Superfast: new Aba([[], [], [...cab], ...sf]), _Config: new Aba([['lista_procura', '[]']]),
+  gravou: 0, arquivos: {}, emails: [], pedidos: [], agora: 0, props: { SS_ID: 'planilha', USUARIOS: 'marco@exemplo.com, JE@exemplo.com', CONVITE_PARA: 'marco@exemplo.com' }, cache: new Map(), registro: [],
+  abas: { Lesney: new Aba([[], [], cab, ...lesney]), Superfast: new Aba([[], [], [...cab], ...sf]), _Config: new Aba([['lista_procura', '[]'], ['pasta_fotos_id', 'pastaFotos']]), _Log: new Aba([['log']]), _Lixeira: new Aba([['lixeira']]),
     _Ref: new Aba([['chave', 'data', 'json'], ['fc:1A', '', JSON.stringify({ cod: '1A', nome: 'Road Roller', ano: 1953, vars: { 1: { desc: 'green body' }, 2: { desc: 'red body' } } })]]), _BAMCA: new Aba([['c']]) }
 };
 const blob = (b, t) => ({ getBytes: () => b, getContentType: () => t });
@@ -37,11 +41,13 @@ const ctx = vm.createContext({
   CacheService: { getScriptCache: () => ({ get: k => falso.cache.get(k) ?? null, put: (k, v) => { falso.cache.set(k, v); }, remove: k => { falso.cache.delete(k); } }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   Utilities: { getUuid: () => randomUUID(), DigestAlgorithm: { SHA_256: 'sha256', MD5: 'md5' }, Charset: { UTF_8: 'utf8' }, computeDigest: (a, t) => createHash(a).update(t).digest(),
+    base64Decode: b => [...Buffer.from(b, 'base64')], newBlob: () => ({}),
     base64Encode: b => Buffer.from(b).toString('base64'), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'), formatDate: d => d.toISOString().slice(0, 10) },
   MailApp: { sendEmail: (para, assunto) => falso.emails.push({ para, assunto }), getRemainingDailyQuota: () => 100 },
   ScriptApp: { getOAuthToken: () => 'oauth' },
   UrlFetchApp: { fetchAll: rs => rs.map(r => { falso.pedidos.push(r); return { getResponseCode: () => /foto2&/.test(r.url) ? 403 : 200, getBlob: () => blob(PNG, 'image/png') }; }), fetch: url => { falso.pedidos.push({ url }); return { getResponseCode: () => 200, getBlob: () => blob(PNG, 'image/png') }; } },
-  DriveApp: { getFileById: id => { falso.pedidos.push({ drive: id }); return { getBlob: () => blob(PNG, 'image/png') }; } },
+  DriveApp: { getFolderById: () => ({ getName: () => 'Fotos', createFile: () => { const id = 'nova' + (Object.keys(falso.arquivos).length + 1); falso.arquivos[id] = { lixo: false }; return { getId: () => id, setDescription() {}, setTrashed: v => { falso.arquivos[id].lixo = v; } }; } }),
+    getFileById: id => { falso.pedidos.push({ drive: id }); return { setTrashed: v => { (falso.arquivos[id] ||= {}).lixo = v; }, setDescription() {}, setName() {}, getName: () => 'x.jpg', getBlob: () => blob(PNG, 'image/png') }; } },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ t, setMimeType() { return this; } }) }
 });
 for (const f of ['Codigo.gs', 'Referencia.gs', 'Api.gs']) vm.runInContext(readFileSync(new URL('../dist/api/' + f, import.meta.url), 'utf8'), ctx, { filename: f });

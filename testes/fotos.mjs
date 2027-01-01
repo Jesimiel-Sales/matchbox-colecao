@@ -35,6 +35,7 @@ function montar(conta) {
   Object.assign(ctx, { ss_: () => ({ getId: () => 'p' }), sheet_: () => ({ getRange: (l, c) => celula(c) }), findRow_: (s, id) => id === 'S-00001' ? 4 : 0,
     rowToItem_: () => ({ id: 'S-00001', nome: 'Teste' }), log_: () => { if (m.quebrar === 'log') throw new Error('log'); },
     cfgGet_: k => m.cfg.find(x => x[0] === k)?.[1] || '', cfgSet_: (k, v) => { const r = m.cfg.find(x => x[0] === k); if (r) r[1] = v; else m.cfg.push([k, v]); } });
+  m.ctx = ctx;
   m.enviar = () => ctx.uploadPhoto('Superfast', 'S-00001', JPEG);
   m.pasta = (k, n) => ctx.folder_(k, n).getId();
   m.soltas = () => Object.values(m.arquivos).filter(a => !a.lixo && !m.linha[26].includes(a.id));
@@ -55,6 +56,8 @@ await caso('dono cria a pasta que ainda não existe; os outros não', () => {
 await caso('planilha ocupada não deixa foto solta', () => { const m = montar('marcoA'); m.trava = false; assert.throws(m.enviar, /ocupada/); assert.equal(m.soltas().length, 0); });
 await caso('erro ao gravar não deixa foto solta', () => { const m = montar('marcoA'); m.quebrar = 'planilha'; assert.throws(m.enviar); assert.equal(m.soltas().length, 0); });
 for (const q of ['log', 'flush']) await caso(`erro depois de gravar (${q}) não apaga foto já ligada à peça`, () => { const m = montar('marcoA'); m.quebrar = q; try { m.enviar(); } catch (e) { /* esperado */ } assert.equal(m.perdidas().length, 0); assert.equal(m.linha[26], 'arq1'); });
+await caso('depois da virada, o app antigo não grava', () => { const m = montar('dono'); m.cfg.push(['gravar_em', 'novo']); assert.throws(m.enviar, /aplicativo novo/); assert.equal(m.linha[26], ''); assert.equal(m.soltas().length, 0);
+  assert.throws(() => m.ctx.deleteItem('Superfast', 'S-00001'), /aplicativo novo/); });
 
 /* ---------- tela: refazer uma foto (envia a nova, remove a antiga) */
 function tela(respostas) {

@@ -20,6 +20,7 @@ Público: o Marco, 60+ anos, celular Android, pouca intimidade com tecnologia. A
 - Convite: tocar no link, entrar, instalar, abrir pelo ícone já dentro da coleção.
 - Convite vencido ou aberto dentro do WhatsApp; celular perdido.
 - Achar uma peça pela busca; busca sem resultado; abrir a ficha e voltar pelo botão do Android.
+- Cadastrar pelo +, mandar uma foto, editar, excluir e recuperar da Lixeira; internet que cai ao salvar.
 - Abrir sem internet; saber que os dados são antigos.
 
 ## Limites
@@ -34,6 +35,6 @@ Público: o Marco, 60+ anos, celular Android, pouca intimidade com tecnologia. A
 
 Identidade: amarelo #F5C400, azul #16348A, vermelho #C8201E; Alfa Slab One, Oswald, Source Sans 3. Não trocar.
 De 16/11 a 6/1 entra o tema de Natal: conferir os dois (`?tema=natal` e `?tema=off`).
-Nada que grave pode aparecer na etapa de consulta (ver `app/ponte.css`).
+Cópias de segurança, planilha para baixar e busca por foto não aparecem no aplicativo (ver `app/ponte.css`).
 
 Regras gerais: skill `web-design-guidelines`.

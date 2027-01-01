@@ -471,7 +471,7 @@ function setProcura(lista) {
   const limpa = (Array.isArray(lista) ? lista : []).slice(0, 2000).map(x => ({
     c: String(x.c || '').slice(0, 12), t: String(x.t || '').slice(0, 300), em: String(x.em || '').slice(0, 10), a: String(x.a || '').slice(0, 12)
   }));
-  return withLock_(() => { cfgSet_('lista_procura', JSON.stringify(limpa)); return JSON.stringify(limpa); });
+  return gravar_(() => { cfgSet_('lista_procura', JSON.stringify(limpa)); return JSON.stringify(limpa); });
 }
 /* ================================================================ BAMCA (referência comparativa)
    Importação única, autorizada por Dean Dierschow (BAMCA) em 01/11/2026: lê a cópia do banco de dados

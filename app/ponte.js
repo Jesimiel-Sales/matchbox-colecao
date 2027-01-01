@@ -1,7 +1,8 @@
 // Faz o papel do google.script para as telas de src/Index.html, que não sabem que saíram do Apps Script.
-// Leituras: mostra o que está guardado no aparelho e atualiza por trás. Gravações: ficam para a etapa 2.
+// Leituras: mostra o que está guardado no aparelho e atualiza por trás. Gravações: direto no servidor, só com internet.
 (() => {
   if (!MBX.api || !MBX.token()) { location.replace('./'); return; }
+  const GRAVAR = ['saveItem', 'deleteItem', 'restoreItem', 'setFotoRef', 'uploadPhoto', 'removePhoto', 'setCapa', 'setProcura'];
   const GUARDAR = ['getData', 'getListaMack', 'getReferenceJson', 'getBamca'], MAX_FOTOS = 800;
   const sair = () => MBX.esquecer().then(() => location.replace('./'));
   const pedir = corpo => MBX.servidor(corpo).catch(e => { if (e.login) sair(); throw e; });
@@ -38,6 +39,29 @@
     }
     abriu = true;
     return rede().then(v => { avisar(''); return v; }, semRede);
+  }
+
+  /* ---- gravações: o mesmo pedido repetido depois de uma queda leva o mesmo número e não grava duas vezes ---- */
+  const semResposta = new Map(); let copia;
+  async function gravar(fn, args) {
+    if (fn === 'saveItem' && args[1].id) { // versão que estava na tela, para o servidor recusar edição sobre dados antigos
+      const it = (window.__matchbox?.items[args[0]] || []).find(x => x.id === args[1].id);
+      args = [args[0], args[1], it ? it.atualizado : ''];
+    }
+    const k = fn + JSON.stringify(args), pedido = semResposta.get(k) || crypto.randomUUID();
+    let r;
+    try { r = (await pedir({ acao: 'chamar', fn, args, pedido })).r; semResposta.delete(k); } catch (e) {
+      if (e.rede || /ainda está sendo gravado/.test(e.message)) semResposta.set(k, pedido); else semResposta.delete(k);
+      throw e.rede ? new Error('sem internet. Espere voltar e toque de novo.') : e;
+    }
+    if (fn === 'setProcura') {
+      const g = await MBX.ler('dados', 'getListaMack[]');
+      if (g) await MBX.gravar('dados', 'getListaMack[]', { ...g, v: JSON.stringify({ ...JSON.parse(g.v), procura: JSON.parse(r) }) });
+    } else { // a tela já mudou; só renova a cópia do aparelho
+      clearTimeout(copia);
+      copia = setTimeout(() => pedir({ acao: 'chamar', fn: 'getData', args: [] }).then(j => MBX.gravar('dados', 'getData[]', { v: j.r, em: Date.now() })).catch(() => {}), 2500);
+    }
+    return r;
   }
 
   /* ---- fotos da coleção: em grupos, com login, guardadas no aparelho ---- */
@@ -83,9 +107,11 @@
       return pedir({ acao: 'chamar', fn, args }).then(j => j.r, e => { if (e.rede) return foto(args[0]); throw e; });
     }
     if (GUARDAR.includes(fn)) return ler(fn, args);
+    if (GRAVAR.includes(fn)) return gravar(fn, args);
+    if (fn === 'listTrash') return (await pedir({ acao: 'chamar', fn, args })).r;
     if (fn === 'getImageData') return (await pedir({ acao: 'chamar', fn, args })).r;
     if (fn === 'iaDisponivel') return false;
-    throw new Error('Nesta fase o aplicativo é só para consulta.');
+    throw new Error('O aplicativo não tem esta função.');
   }
   const corrente = (ok, no) => new Proxy({}, { get: (_, k) => k === 'withSuccessHandler' ? f => corrente(f, no) : k === 'withFailureHandler' ? f => corrente(ok, f)
     : (...args) => { chamar(k, args).then(ok, no); } });
@@ -103,8 +129,6 @@
         await MBX.servidor({ acao: 'sair' }).catch(() => {}); sair();
       };
       document.querySelector('#menuNav [data-m=fechar]').before(b);
-      const n = document.createElement('div'); n.className = 'info'; n.textContent = 'Este aplicativo é para consultar. Para cadastrar ou mudar algo, use o app de antes.';
-      document.querySelector('#menuNav h3').after(n);
     });
   });
   navigator.serviceWorker?.register('sw.js').catch(() => {});

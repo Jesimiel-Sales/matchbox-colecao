@@ -74,6 +74,7 @@ async function catalogo(tema, token) {
   await p.waitForSelector('#lista [data-id]'); await p.evaluate(() => document.querySelector('#lista [data-id]').click()); await p.waitForSelector('#pDetalhe.aberto'); await ver('5-ficha');
   await p.evaluate(() => { const d = document.querySelector('#pDetalhe'); d.scrollTop = 700; document.querySelector('#dConteudo').scrollTop = 700; }); await ver('6-ficha-abaixo');
   await p.goBack();
+  await p.evaluate(() => document.querySelector('#fab').click()); await p.waitForSelector('#pForm.aberto'); await ver('11-cadastro'); await p.goBack();
   for (const [i, m] of ['menu', 'procura', 'valores', 'conquistas'].entries()) {
     await p.goto(A + '&t=' + i); await pronto(p); await p.evaluate(() => document.querySelector('#btnMenu').click()); await p.waitForSelector('#menuNav button:visible');
     if (m !== 'menu') await p.click(`#menuNav [data-m=${m}]`); await ver(7 + i + '-' + m);

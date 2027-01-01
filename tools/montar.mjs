@@ -19,10 +19,7 @@ const CSP = "default-src 'none';script-src 'self' 'unsafe-inline';style-src 'sel
   // drive.google.com fica de fora de propósito: as fotos privadas vêm pelo servidor, com login (ver ponte.js)
   "img-src 'self' data: blob: https://lh3.googleusercontent.com https://www.bamca.org https://www.fcarnahan.com https://fcarnahan.com https://vbd2-archive.in-nz.com;" +
   "connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com;manifest-src 'self';worker-src 'self';form-action 'self'";
-// na etapa de consulta não há botão de cadastrar nem de procurar: os avisos não podem mandar tocar neles
-const telas = trocar(trocar(ler('src/Index.html'), 'Toque em + para cadastrar.', 'Confira a palavra ou apague a busca.'),
-  'A lista está vazia.<br>Na aba "O que falta", toque em "Procurar" nas variações que deseja.', 'A lista está vazia.');
-writeFileSync(join(app, 'app.html'), trocar(telas, '<head>', `<head>
+writeFileSync(join(app, 'app.html'), trocar(ler('src/Index.html'), '<head>', `<head>
   <meta charset="utf-8"><title>Matchbox</title>
   <meta http-equiv="Content-Security-Policy" content="${CSP}">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
