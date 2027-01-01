@@ -224,6 +224,7 @@ details ol{margin:8px 0 0;padding-left:20px;line-height:1.5;font-size:15px}
 .vistas button{flex:1;min-height:48px;min-width:48px;border:none;background:none;color:var(--cinza);padding:6px 0 4px;border-top:2px solid transparent;margin-top:-1px}
 .vistas button.on{color:var(--azul);border-top-color:var(--azul)}
 .vistas select,.vistas input{flex:0 0 auto;margin:4px 0 0 6px;border:1px solid var(--linha);border-radius:6px;background:#fff;color:var(--azul);font:inherit;font-size:16px;padding:4px 6px;min-height:44px;align-self:center}
+.vistas select{flex:0 1 auto;min-width:0}
 .vistas input{width:84px}
 /* Conquistas */
 .conquistas-atalho,.conquistas-voltar,.conquista-aviso .btn,.parabens-card .btn{min-width:48px;min-height:48px;touch-action:manipulation}
@@ -534,7 +535,7 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
 
   <section class="busca" id="busca">
     <div class="busca-linha">
-      <input id="q" type="search" placeholder="Buscar nome, código Mack, cor, roda…" autocomplete="off">
+      <input id="q" type="search" aria-label="Buscar na coleção" placeholder="Buscar nome, código Mack, cor, roda…" autocomplete="off">
       <button class="btn-cam" id="btnCam" aria-label="Buscar por foto" title="Buscar por foto"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
     </div>
     <div class="vistas" id="vistas">
@@ -555,17 +556,17 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
   </section>
 
   <section class="painel" id="pForm" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2 id="fTitulo">Nova miniatura</h2><button class="btn-ico" id="fSalvarTopo">Salvar</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2 id="fTitulo">Nova miniatura</h2><button class="btn-ico" id="fSalvarTopo">Salvar</button></div>
     <form class="conteudo" id="form" autocomplete="off" novalidate></form>
   </section>
 
   <section class="painel" id="pFotoBusca" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Buscar por foto</h2><button class="btn-ico" id="fbOutra">Outra foto</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Buscar por foto</h2><button class="btn-ico" id="fbOutra">Outra foto</button></div>
     <div class="conteudo" id="fbConteudo"></div>
   </section>
 
   <section class="painel" id="pProcura" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Lista de procura</h2><button class="btn-ico" id="prCompartilhar">Enviar</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Lista de procura</h2><button class="btn-ico" id="prCompartilhar">Enviar</button></div>
     <div class="conteudo" id="prConteudo"></div>
   </section>
 
@@ -575,32 +576,32 @@ html.natal .secao{border-style:dashed;border-color:var(--vermelho)}
   </section>
 
   <section class="painel" id="pComparar" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2 id="cTitulo">Comparar</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2 id="cTitulo">Comparar</h2></div>
     <div class="conteudo" id="cConteudo"></div>
   </section>
 
   <section class="painel" id="pEditor" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" id="edCancelar">&larr;</button><h2 id="edTitulo">Ajustar foto</h2><button class="btn-ico" id="edSalvar">Salvar</button></div>
+    <div class="painel-topo"><button class="btn-ico" id="edCancelar" aria-label="Voltar">&larr;</button><h2 id="edTitulo">Ajustar foto</h2><button class="btn-ico" id="edSalvar">Salvar</button></div>
     <div class="conteudo" id="edConteudo"></div>
   </section>
 
   <section class="painel" id="pEnq" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Enquadrar miniatura</h2><button class="btn-ico" id="enqSalvar">Salvar</button></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Enquadrar miniatura</h2><button class="btn-ico" id="enqSalvar">Salvar</button></div>
     <div class="conteudo" id="enqConteudo"></div>
   </section>
 
   <section class="painel" id="pValores" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Valores da coleção</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Valores da coleção</h2></div>
     <div class="conteudo" id="vConteudo"></div>
   </section>
 
   <section class="painel" id="pInstalar" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Ícone na tela do celular</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Ícone na tela do celular</h2></div>
     <div class="conteudo" id="iConteudo"></div>
   </section>
 
   <section class="painel" id="pSeg" aria-hidden="true">
-    <div class="painel-topo"><button class="btn-ico" data-fechar>&larr;</button><h2>Segurança dos dados</h2></div>
+    <div class="painel-topo"><button class="btn-ico" data-fechar aria-label="Voltar">&larr;</button><h2>Segurança dos dados</h2></div>
     <div class="conteudo" id="sConteudo"></div>
   </section>
 
@@ -1515,20 +1516,20 @@ function salvarEditor() {
   E.enviando = true;
   const dados = renderEditor(E, 1600).canvas.toDataURL('image/jpeg', 0.88), c = E.ctx, it = c.it;
   toast('Enviando foto…');
-  let p = api('uploadPhoto', c.aba, it.id, dados).then(l => { it.fotos = l; });
+  /* c.nova: a foto já subiu numa tentativa anterior e só faltou remover a antiga */
+  let p = c.nova ? Promise.resolve() : api('uploadPhoto', c.aba, it.id, dados).then(l => { it.fotos = l; if (c.substituir) c.nova = true; });
   if (c.substituir) {
     const era = principalMarco(it) === c.substituir && capaInfo(it).k !== 'ref';
     p = p.then(() => api('removePhoto', c.aba, it.id, c.substituir)).then(l => {
-      it.fotos = l;
-      if (era) { const nova = fotosMarco(it).slice(-1)[0]; it.capa = nova || ''; return api('setCapa', c.aba, it.id, it.capa); }
+      it.fotos = l; c.substituir = null; c.nova = false;
+      if (era) { const nova = fotosMarco(it).slice(-1)[0]; it.capa = nova || ''; return api('setCapa', c.aba, it.id, it.capa).catch(() => {}); /* a troca já foi feita; sem capa, vale a primeira foto */ }
     });
-    c.substituir = null;
   }
   p.then(() => {
     toast('Foto salva na coleção'); E.enviando = false; S.selFoto = 0;
     atualizarConquistas(c.aba);
     if (S.atual === it) renderDetalhe(); renderLista(); proximoEditor();
-  }).catch(err => { E.enviando = false; toast('Falha ao enviar a foto: ' + err.message, true); });
+  }).catch(err => { E.enviando = false; toast((c.nova ? 'A foto nova foi salva, mas a antiga não saiu. Toque em salvar de novo: ' : 'Falha ao enviar a foto: ') + err.message, true); });
 }
 
 /* ---------- enquadramento automático das miniaturas (fotos já tiradas) */
@@ -2620,17 +2621,20 @@ $('#fbConteudo').addEventListener('input', e => { if (e.target.id === 'fbRefinar
 function abrirInstalar() {
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const android = ['Abra o app no <b>Chrome</b> (o link que o Je enviou).', 'Toque nos <b>três pontinhos</b> no canto de cima, à direita.',
-    'Escolha <b>Adicionar à tela inicial</b> (ou <b>Criar atalho</b>). O Chrome não oferece “Instalar app” para este tipo de página; o atalho abre o app em tela cheia do mesmo jeito.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
+    'Escolha <b>Adicionar à tela inicial</b> (ou <b>Criar atalho</b>). Use este caminho só se o botão acima não aparecer.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
   const iphone = ['Abra o app no <b>Safari</b>.', 'Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).',
     'Escolha <b>Adicionar à Tela de Início</b>.', 'Confirme o nome <b>Matchbox</b> e toque em <b>Adicionar</b>.'];
   const passos = (t, l) => '<div class="secao"><h3>' + t + '</h3><ol class="passos-inst">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
   $('#iConteudo').innerHTML = '<div style="width:160px;height:160px;margin:6px auto 12px">' + logoSvg() + '</div>' +
     '<div class="foto-credito" style="text-align:center">O ícone do app: caixa amarela Matchbox com o carrinho.</div>' +
+    '<div class="secao" id="instSecao" hidden><h3>Instalar com o ícone</h3><div class="foto-credito">Abre uma página no Chrome. Nela, toque em “Instalar no celular”. Depois apague o atalho antigo.</div>' +
+    '<div class="acoes"><a class="btn prim" id="instLink" style="text-align:center;text-decoration:none" target="_blank" rel="noopener">Instalar com o ícone</a></div></div>' +
     (ios ? passos('No iPhone', iphone) + passos('No Android', android) : passos('No celular Android', android) + passos('No iPhone', iphone)) +
     '<div class="secao"><h3>Guardar a imagem do ícone</h3><div class="foto-credito">Para usar como papel de parede, figurinha ou num atalho personalizado.</div>' +
     '<div class="acoes"><a class="btn prim" id="baixarIcone" style="text-align:center;text-decoration:none" download="Matchbox-icone.png" href="#">Baixar ícone (PNG)</a></div>' +
     '<div class="foto-credito">Se o botão não baixar, toque e segure a imagem abaixo e escolha “Salvar imagem”.</div><img id="iconePng" class="icone-grande" alt="Ícone Matchbox" hidden></div>';
   abrir('#pInstalar');
+  if (!ios) api('getLinkInstalar').then(u => { if (u) { $('#instLink').href = u; $('#instSecao').hidden = false; } }).catch(() => {});
   api('getIconeData').then(d => { $('#baixarIcone').href = d; const im = $('#iconePng'); im.src = d; im.hidden = false; }).catch(() => {});
 }
 

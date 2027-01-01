@@ -11,7 +11,8 @@ const APP = {
   FIRST: 4,
   TECH_COL: 25, // coluna Y
   TZ: 'America/Sao_Paulo',
-  BACKUP_DIAS: 30
+  BACKUP_DIAS: 30,
+  INSTALAR: 'https://jesimiel-sales.github.io/colecao/' // página que instala o app com o ícone
 };
 
 // Mapa de colunas (1 = A). Campos técnicos ficam a partir da coluna Y em ambas as abas.
@@ -58,8 +59,7 @@ function doGet(e) {
     .setTitle(APP.NOME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .addMetaTag('apple-mobile-web-app-capable', 'yes');
-  const icone = PropertiesService.getScriptProperties().getProperty('ICONE_URL');
-  if (icone) { try { out.setFaviconUrl(icone); } catch (err) { /* ícone opcional */ } }
+  try { out.setFaviconUrl(APP.INSTALAR + 'icones/512.png'); } catch (err) { /* ícone opcional */ }
   return out;
 }
 
@@ -77,7 +77,7 @@ function diagnostico() {
     if (ids <= 0) throw new Error('nenhum ID na coluna Y — a planilha usada é a Matchbox_Colecao_Marco gerada pelo projeto?');
     return 'última linha com ID: ' + last + ' (' + sh.getRange(APP.HDR_ROW, APP.TECH_COL).getValue() + ')';
   }));
-  ok('Ícone do app (favicon)', () => { const u = PropertiesService.getScriptProperties().getProperty('ICONE_URL'); if (!u) throw new Error('não publicado: rode instalarIcone no editor (ou o menu da planilha: Publicar ícone do app)'); return u; });
+  ok('Ícone do app (favicon)', () => { const u = APP.INSTALAR + 'icones/512.png', c = UrlFetchApp.fetch(u, { muteHttpExceptions: true }).getResponseCode(); if (c !== 200) throw new Error('o ícone não abriu (código ' + c + '): ' + u); return u; });
   ['Index'].forEach(f => ok('Arquivo HTML ' + f, () => HtmlService.createHtmlOutputFromFile(f).getContent().length + ' caracteres'));
   ok('Página montada', () => HtmlService.createTemplateFromFile('Index').evaluate().getContent().length + ' caracteres');
   ok('getData', () => { const t0 = Date.now(), s = getData(); const d = JSON.parse(s);
@@ -102,7 +102,6 @@ function onOpen() {
     .addItem('Gerar planilha da coleção (cópia limpa)', 'gerarPlanilhaPeloMenu')
     .addSeparator()
     .addItem('Configurar reconhecimento por foto (chave Gemini)…', 'configurarReconhecimento')
-    .addItem('Publicar ícone do app', 'instalarIcone')
     .addItem('Atualizar dados (metadados) de todas as fotos', 'atualizarMetadadosFotos')
     .addToUi();
 }
@@ -254,10 +253,21 @@ function withLock_(fn, timeoutMs) {
   finally { try { lock.releaseLock(); } catch (e) { /* já liberada */ } }
 }
 
+/** O app antigo e o aplicativo instalável são projetos diferentes e a trava de um não vale no outro.
+ *  Por isso só um grava: a chave "gravar_em" da aba _Config diz qual (vazia = o antigo). Ver docs/APLICATIVO.md. */
+function gravar_(fn, timeoutMs) {
+  return withLock_(() => {
+    const novo = typeof ACESSO !== 'undefined', vale = cfgGet_('gravar_em') === 'novo';
+    if (novo !== vale) throw new Error(novo ? 'Os cadastros ainda são feitos no app de antes.'
+      : 'Os cadastros agora são feitos no aplicativo novo, o ícone da caixa amarela.');
+    return fn();
+  }, timeoutMs);
+}
+
 /** Inclui (sem id) ou edita (com id) um item. Retorna o item como ficou gravado. */
 function saveItem(name, item) {
   let refreshPhotos = false;
-  const saved = withLock_(() => {
+  const saved = gravar_(() => {
     const sh = sheet_(name);
     if (!item.nome || !String(item.nome).trim()) throw new Error('Informe o nome do modelo.');
     if (item.id) {
@@ -298,7 +308,7 @@ function saveItem(name, item) {
 
 /** Exclusão segura: a linha vai para a aba _Lixeira e pode ser restaurada. */
 function deleteItem(name, id) {
-  return withLock_(() => {
+  return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const item = rowToItem_(name, sh.getRange(row, 1, 1, width_()).getValues()[0]);
@@ -318,7 +328,7 @@ function listTrash() {
 }
 
 function restoreItem(linhaLixeira) {
-  return withLock_(() => {
+  return gravar_(() => {
     const lx = ss_().getSheetByName('_Lixeira');
     const r = lx.getRange(linhaLixeira, 1, 1, 5).getValues()[0];
     const name = r[1], item = JSON.parse(r[4]);
@@ -336,7 +346,7 @@ function restoreItem(linhaLixeira) {
 /** Grava a foto de referência escolhida. Não acessa sites: usa a cópia que já está no banco de imagens. */
 function setFotoRef(name, id, url, driveId, daVariacao) {
   const valor = !url ? '' : (daVariacao ? 'var:' : '') + (driveId ? 'drive:' + driveId + '|' + url : url);
-  return withLock_(() => {
+  return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     sh.getRange(row, APP.TECH_COL + 1).setValue(valor);
@@ -358,10 +368,13 @@ function cfgSet_(k, v) {
 }
 function folder_(key, nome) {
   const id = cfgGet_(key);
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* recria */ } }
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* sem acesso, apagada ou falha do Drive */ } }
+  /* só o dono enxerga a pasta da planilha. Uma conta convidada criaria a pasta no Drive dela e trocaria o
+     endereço para todos; a de fotos não se troca nunca sozinha, porque as fotos antigas ficariam para trás */
   const parent = DriveApp.getFileById(ss_().getId()).getParents();
-  const base = parent.hasNext() ? parent.next() : DriveApp.getRootFolder();
-  const f = base.createFolder(nome);
+  if (!parent.hasNext() || (id && key === 'pasta_fotos_id'))
+    throw new Error('Esta conta do Google não tem acesso à pasta "' + nome + '". Entre com a conta de sempre ou peça ao Je para liberar.');
+  const f = parent.next().createFolder(nome);
   cfgSet_(key, f.getId());
   return f;
 }
@@ -379,26 +392,28 @@ function uploadPhoto(name, id, dataUrl) {
   const blob = Utilities.newBlob(bytes, 'image/jpeg', nomeFoto_(item0, stamp));
   const file = folder.createFile(blob);
   try { file.setDescription(descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
+  let gravada = false;
   try {
-    return withLock_(() => {
+    return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
-    if (!row) { file.setTrashed(true); throw new Error('Item não encontrado: ' + id); }
+    if (!row) throw new Error('Item não encontrado: ' + id);
     const cell = sh.getRange(row, APP.TECH_COL + 2);
     const list = String(cell.getValue() || '').split(';').filter(String);
     list.push(file.getId());
     cell.setValue(list.join(';'));
-    log_('foto+', name, null, { id: id, foto: file.getId() });
+    gravada = true;
+    try { log_('foto+', name, null, { id: id, foto: file.getId() }); } catch (e) { console.warn('registro: ' + e.message); }
     return list.join(';');
   }, 90000);
   } catch (e) {
-    /* não conseguiu a trava: nada foi gravado na planilha, então a foto não pode ficar solta no Drive */
-    if (/ocupada/i.test(e && e.message)) { try { file.setTrashed(true); } catch (x) { /* já removida */ } }
+    /* nada foi gravado na planilha, então a foto não pode ficar solta no Drive */
+    if (!gravada) { try { file.setTrashed(true); } catch (x) { /* já removida */ } }
     throw e;
   }
 }
 
 function removePhoto(name, id, fileId) {
-  const remaining = withLock_(() => {
+  const remaining = gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const cell = sh.getRange(row, APP.TECH_COL + 2);
@@ -429,7 +444,6 @@ function instalar() {
   PropertiesService.getScriptProperties().setProperty('SS_ID', ss_().getId());
   folder_('pasta_fotos_id', 'Matchbox • Fotos da coleção');
   folder_('pasta_backup_id', 'Matchbox • Backups');
-  try { instalarIcone(true); } catch (err) { /* ícone é opcional */ }
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'backupDiario').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('backupDiario').timeBased().everyDays(1).atHour(3).inTimezone(APP.TZ).create();
   PropertiesService.getScriptProperties().setProperty('gatilho_backup', new Date().toISOString());
@@ -619,22 +633,13 @@ function corrigirIntegridadeApp() { return JSON.stringify(verificarIntegridade(t
 
 /* ---------------------------------------------------------------- ícone do app */
 
-/** Publica o ícone (PNG embutido em ICONE_PNG_B64) no Drive, com link público, e usa como favicon do app. */
-function instalarIcone(silencioso) {
-  const props = PropertiesService.getScriptProperties();
-  let id = props.getProperty('ICONE_ID'), file = null;
-  if (id) { try { file = DriveApp.getFileById(id); if (file.isTrashed()) file = null; } catch (e) { file = null; } }
-  if (!file) {
-    const blob = Utilities.newBlob(Utilities.base64Decode(ICONE_PNG_B64), 'image/png', 'Matchbox App - icone.png');
-    file = folder_('pasta_fotos_id', 'Matchbox • Fotos da coleção').createFile(blob);
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    id = file.getId();
-  }
-  const url = 'https://lh3.googleusercontent.com/d/' + id + '=s512#icone.png';
-  props.setProperty('ICONE_ID', id); props.setProperty('ICONE_URL', url);
-  if (!silencioso) avisar_('Ícone publicado. Ele aparece na aba do navegador e ao adicionar o app à tela inicial.');
-  return url;
+/** Link da página de instalação. O id da implantação vai depois do #, que não é enviado ao servidor da página. */
+function getLinkInstalar() {
+  const m = String(ScriptApp.getService().getUrl() || '').match(/\/s\/(AKfycb[\w-]+)\/exec/);
+  return m ? APP.INSTALAR + '#' + m[1] : '';
 }
+
+function getIconeData() { return 'data:image/png;base64,' + ICONE_PNG_B64; }
 
 /* ---------------------------------------------------------------- reconhecimento por foto (Gemini) */
 
@@ -657,8 +662,6 @@ function configurarReconhecimento() {
   p.setProperty('GEMINI_API_KEY', chave);
   ui.alert('Pronto. O botão da câmera na busca do app já reconhece miniaturas por foto.');
 }
-
-function getIconeData() { return 'data:image/png;base64,' + ICONE_PNG_B64; }
 
 function iaDisponivel() { return !!iaCfg_().chave; }
 
@@ -825,7 +828,7 @@ function corrigirReferenciasMack() {
 
 /** Grava a foto principal do item e o enquadramento da miniatura: "<id da foto ou ref>|x,y,largura,altura" (frações da imagem). */
 function setCapa(name, id, valor) {
-  return withLock_(() => {
+  return gravar_(() => {
     const sh = sheet_(name), row = findRow_(sh, id);
     if (!row) throw new Error('Item não encontrado: ' + id);
     const v = String(valor || '').slice(0, 200);
@@ -1061,7 +1064,7 @@ function trocarFotoFundo(name, id, fid, dataUrl) {
   const novo = pasta.createFile(Utilities.newBlob(bytes, 'image/jpeg', orig.getName()));
   try { novo.setDescription(orig.getDescription() || descricaoFoto_(name, item0)); } catch (e) { /* opcional */ }
   try {
-    withLock_(() => {
+    gravar_(() => {
       const sh = sheet_(name), row = findRow_(sh, id);
       if (!row) throw new Error('Item não encontrado: ' + id);
       const cFotos = sh.getRange(row, APP.TECH_COL + 2), cCapa = sh.getRange(row, APP.TECH_COL + 5);
