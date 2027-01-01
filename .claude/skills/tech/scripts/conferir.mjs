@@ -1,7 +1,7 @@
-// Quadros e falhas objetivas de uma peça animada. Uso: node conferir.mjs arquivo.html pasta
+// Quadros e falhas objetivas de uma peça animada. Uso: node conferir.mjs arquivo.html pasta [tempos em ms; em ciclo, cobrir a volta inteira e a emenda]
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [arq, pasta = 'quadros'] = process.argv.slice(2); mkdirSync(pasta, { recursive: true });
+const [arq, pasta = 'quadros', tempos = '0,800,1800,3000,4500,6500'] = process.argv.slice(2); mkdirSync(pasta, { recursive: true });
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const p = await b.newPage({ viewport: { width: 360, height: 760 } }), erros = []; p.on('pageerror', e => erros.push(e.message));
 await p.goto('file://' + resolve(arq)); await p.waitForTimeout(400);
@@ -18,7 +18,7 @@ const r = await p.evaluate(() => {
 });
 // quadros: as animações são pausadas e levadas ao mesmo instante
 const cenas = await p.locator('.cena').count();
-for (const t of [0, 800, 1800, 3000, 4500, 6500]) {
+for (const t of tempos.split(',').map(Number)) {
   await p.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }), t);
   for (let i = 0; i < cenas; i++) await p.locator('.cena').nth(i).screenshot({ path: `${pasta}/c${String(i + 1).padStart(2, '0')}-${String(t).padStart(4, '0')}.png` });
 }

@@ -24,7 +24,7 @@ writeFileSync(join(app, 'app.html'), trocar(ler('src/Index.html'), '<head>', `<h
   <meta http-equiv="Content-Security-Policy" content="${CSP}">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
   <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icones/192.png"><link rel="apple-touch-icon" href="icones/apple-180.png">
-  <link rel="stylesheet" href="ponte.css"><script src="config.js"></script><script src="comum.js"></script><script src="ponte.js"></script>`));
+  <link rel="stylesheet" href="ponte.css"><link rel="stylesheet" href="festas.css"><script src="config.js"></script><script src="comum.js"></script><script src="ponte.js"></script><script src="festas.js"></script>`));
 // a versão do cache muda sozinha quando qualquer arquivo muda
 const h = createHash('sha256');
 readdirSync(app, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && f.name !== 'sw.js').map(f => join(f.parentPath, f.name)).sort().forEach(f => h.update(readFileSync(f)));
