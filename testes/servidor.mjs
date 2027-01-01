@@ -1,5 +1,6 @@
 // Uso: node tools/montar.mjs && node testes/servidor.mjs
 import assert from 'node:assert/strict';
+import './copias.mjs';
 import { falso, servidor, rodar, codigo } from './google-falso.mjs';
 const p = (acao, x) => servidor({ acao, ...x }), DIA = 864e5;
 const chamar = (token, fn, ...args) => p('chamar', { token, fn, args });
@@ -37,7 +38,7 @@ assert.ok(JSON.parse(chamar(token, 'getReferenceJson', 'Lesney', { mack: '1A1' }
 const gravadas = falso.gravou;
 
 // nada além das listas de leitura e gravação
-for (const fn of ['restaurarBackupApp', 'getSeguranca', 'trocarFotoFundo', 'ligarGravacao', 'gerarConvite', 'constructor', '__proto__', 'toString', 'fotos_'])
+for (const fn of ['restaurarBackup', 'instalarRotinas', 'rotinaDiaria', 'trocarFotoFundo', 'ligarGravacao', 'gerarConvite', 'constructor', '__proto__', 'toString', 'fotos_'])
   assert.match(chamar(token, fn, 'Lesney', { nome: 'x' }).erro, /não tem esta função/, fn);
 assert.ok(chamar(token, 'getReferenceJson', '__proto__', {}).erro);
 assert.equal(falso.gravou, gravadas);

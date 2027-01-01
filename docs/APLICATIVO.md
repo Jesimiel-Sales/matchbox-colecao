@@ -16,7 +16,7 @@ Conferir: `node tools/check.mjs && node tools/montar.mjs && node testes/servidor
 
 ## Etapas
 1. **Consulta**: catálogo, fichas e fotos, também sem internet para o que já foi visto.
-2. **Cadastro, edição e fotos** (esta), só com internet. Cópias de segurança, planilha para baixar e busca por foto continuam no app antigo, para o Je.
+2. **Cadastro, edição e fotos**, só com internet. Feita em 01/01/2027; o app antigo foi encerrado e mostra só o link do novo.
 3. Gravação sem internet, se fizer falta.
 
 ## Virada: só um dos dois grava
@@ -26,7 +26,16 @@ A trava que evita duas gravações ao mesmo tempo não vale entre projetos difer
 3. Fazer uma cópia de segurança da planilha e rodar `ligarGravacao` no editor do servidor.
 4. Publicar as telas (`dist/app`) no site.
 
-Voltar atrás: `desligarGravacao`. Restaurar uma cópia pelo app antigo ou pela planilha continua possível; fazer isso com o Marco fora do aplicativo.
+Voltar atrás: `desligarGravacao` (o app antigo volta a abrir e a gravar).
+
+O projeto ligado à planilha continua existindo só pelo menu **Matchbox App** da planilha, que restaura uma cópia mesmo com o aplicativo fora do ar. Usar com o Marco fora do aplicativo.
+
+## Cópias de segurança
+`instalarRotinas`, no editor do servidor, liga a cópia diária (3h) e a conferência semanal (segunda, 4h). Os gatilhos do projeto antigo se apagam sozinhos.
+- 7 diárias (uma por dia da semana) e 12 mensais, mais a manual e a "Antes da restauração". Cada uma pesa cerca de 0,65 MB.
+- A cópia nova é conferida antes de a anterior ir para a lixeira. Falha manda e-mail ao dono da planilha.
+- As **fotos não entram** nessas cópias: ficam só na pasta do Drive. Guardar uma cópia fora do Google de tempos em tempos.
+- Busca por foto: criar a propriedade do script `GEMINI_API_KEY` no servidor.
 
 ## Ligar o servidor (Je, uma vez)
 1. Em https://script.google.com, com a conta dona da planilha: **Novo projeto**, nome `Matchbox - servidor do aplicativo`.

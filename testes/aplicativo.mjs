@@ -68,7 +68,7 @@ for (const x of ['Editar', 'Excluir', 'Outro exemplar', '+']) assert.ok(visiveis
 await p.goBack(); await p.waitForFunction(() => !document.querySelector('#pDetalhe').classList.contains('aberto')); // Voltar do Android fecha a ficha
 assert.match(p.url(), /app\.html/);
 await p.click('#btnMenu'); const menu = await p.evaluate(() => [...document.querySelectorAll('#menuNav button')].filter(x => x.checkVisibility()).map(x => x.textContent));
-console.log('Menu:', menu.join(' | ')); assert.ok(menu.includes('Sair deste aparelho') && menu.some(t => /Lixeira/.test(t)) && !menu.some(t => /Segurança|Gerar/.test(t)));
+console.log('Menu:', menu.join(' | ')); assert.ok(menu.includes('Sair deste aparelho') && ['Lixeira', 'Segurança', 'Gerar'].every(x => menu.some(t => t.includes(x))) && !await p.isVisible('#btnCam'));
 await foto(p, '5-menu'); await p.click('#menuNav [data-m=fechar]');
 
 // cadastrar pelo +: a resposta se perde, ele toca de novo e fica uma só

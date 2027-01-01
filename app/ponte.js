@@ -2,7 +2,7 @@
 // Leituras: mostra o que está guardado no aparelho e atualiza por trás. Gravações: direto no servidor, só com internet.
 (() => {
   if (!MBX.api || !MBX.token()) { location.replace('./'); return; }
-  const GRAVAR = ['saveItem', 'deleteItem', 'restoreItem', 'setFotoRef', 'uploadPhoto', 'removePhoto', 'setCapa', 'setProcura'];
+  const GRAVAR = ['saveItem', 'deleteItem', 'restoreItem', 'setFotoRef', 'uploadPhoto', 'removePhoto', 'setCapa', 'setProcura', 'backupAgora', 'corrigirIntegridadeApp', 'restaurarBackupApp', 'gerarPlanilha'];
   const GUARDAR = ['getData', 'getListaMack', 'getReferenceJson', 'getBamca'], MAX_FOTOS = 800;
   const sair = () => MBX.esquecer().then(() => location.replace('./'));
   const pedir = corpo => MBX.servidor(corpo).catch(e => { if (e.login) sair(); throw e; });
@@ -108,9 +108,11 @@
     }
     if (GUARDAR.includes(fn)) return ler(fn, args);
     if (GRAVAR.includes(fn)) return gravar(fn, args);
-    if (fn === 'listTrash') return (await pedir({ acao: 'chamar', fn, args })).r;
+    if (['listTrash', 'getSeguranca', 'reconhecerImagem'].includes(fn)) return (await pedir({ acao: 'chamar', fn, args })).r;
     if (fn === 'getImageData') return (await pedir({ acao: 'chamar', fn, args })).r;
-    if (fn === 'iaDisponivel') return false;
+    if (fn === 'iaDisponivel') { // sem a chave do Gemini no servidor, o botão da câmera não aparece
+      const tem = (await pedir({ acao: 'chamar', fn, args })).r; document.documentElement.classList.toggle('ia', tem); return tem;
+    }
     throw new Error('O aplicativo não tem esta função.');
   }
   const corrente = (ok, no) => new Proxy({}, { get: (_, k) => k === 'withSuccessHandler' ? f => corrente(f, no) : k === 'withFailureHandler' ? f => corrente(ok, f)

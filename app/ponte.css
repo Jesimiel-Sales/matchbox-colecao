@@ -1,5 +1,5 @@
-/* Fica no app antigo, para o dono: cópias de segurança, planilha para baixar, busca por foto (Gemini). */
-#btnCam,#statusSeg,[data-m=seguranca],[data-m=gerar],[data-m=instalar]{display:none!important}
+/* A câmera da busca só aparece com a chave do Gemini no servidor. */
+html:not(.ia) #btnCam,[data-m=instalar]{display:none!important}
 .acoes:empty{display:none}
 #mbxFaixa{position:fixed;left:12px;right:92px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:#16348A;color:#fff;font:600 16px/1.35 'Source Sans 3',system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #mbxFaixa[hidden]{display:none}#mbxFaixa span{flex:1}

@@ -2092,13 +2092,13 @@ function renderSeguranca(s) {
   const okInteg = !s.integridade.problemas;
   let h = '<div class="selo-seg ' + (okCopia && okInteg ? 'ok' : 'alerta') + '"><b>' + (okCopia && okInteg ? 'Seus dados estão protegidos' : 'Atenção') + '</b>' +
     (s.ultima ? '<span>Última cópia: ' + esc(s.ultima.quando) + '</span>' : '<span>Nenhuma cópia encontrada</span>') +
-    (!s.gatilhoAtivo ? '<span>A cópia diária automática não está ligada. No computador: planilha &gt; Matchbox App &gt; 1. Instalar.</span>' : '') +
+    (!s.gatilhoAtivo ? '<span>A cópia diária automática não está ligada. Avise o Je.</span>' : '') +
     (s.ultima && s.horasDesdeUltima >= 36 ? '<span>A última cópia tem mais de um dia.</span>' : '') +
     (!okInteg ? '<span>' + s.integridade.problemas + ' item(ns) precisam de ajuste: veja "Conferência dos dados" abaixo.</span>' : '') + '</div>';
 
   h += '<div class="secao"><h3>Como funciona</h3><ul class="lista-simples">' +
     '<li>Todo dia às 3h da manhã o app faz uma <b>cópia completa</b> da planilha.</li>' +
-    '<li>São <b>7 cópias, uma por dia da semana</b>. A de cada dia substitui a da semana anterior (a substituída ainda fica 30 dias na lixeira do Drive).</li>' +
+    '<li>São <b>7 cópias, uma por dia da semana</b>, e mais <b>12, uma por mês do ano</b>. Cada uma substitui a anterior de mesmo nome (a substituída ainda fica 30 dias na lixeira do Drive).</li>' +
     '<li>Tudo o que é incluído, alterado ou excluído fica anotado na aba <b>_Log</b> da planilha, com data e hora.</li>' +
     '<li>Itens excluídos não somem: vão para a <b>Lixeira</b> do app.</li>' +
     '<li>As cópias ficam no Google Drive, na pasta <b>Matchbox • Backups</b>' + (s.pastaUrl ? ' (<a href="' + esc(s.pastaUrl) + '" target="_blank" rel="noopener">abrir pasta</a>)' : '') + '.</li></ul>' +
