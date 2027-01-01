@@ -23,13 +23,21 @@ Pergunta central: **parece feito para a Matchbox, ou serviria para qualquer apli
 | Composição | margens iguais, alinhamento claro, respiro; nada cortado por acidente |
 | Cor | até 4 cores por cena, mais as do carrinho |
 | Desenho | tudo no mesmo traço; ilustração própria em SVG, nunca emoji (muda de um celular para outro) |
-| Movimento | tem começo, auge e descanso; dura até 6 s na abertura e 10 s na cena; para sozinho |
+| Movimento | tem começo, auge e descanso; se repete, o descanso é mais longo que o movimento e a emenda não aparece |
 | Sentido | a data se reconhece sem ler; tom carinhoso, sem infantilizar |
 
 ## Limites
 - Animar só `transform` e `opacity`. Nada piscando mais de 3 vezes por segundo.
 - `prefers-reduced-motion`: mostrar o quadro final parado.
-- A cena nunca bloqueia: toque fecha, e ela não volta no mesmo dia.
+- A cena de abertura nunca bloqueia: toque fecha, e ela não volta no mesmo dia.
 - Peso novo por tema: até 30 KB. Sem vídeo nem biblioteca externa.
 - Enfeite não cobre botão, busca nem texto da ficha.
 - Fotos e dados da coleção não entram no repositório: a cena usa as fotos do aparelho.
+
+## Repetição
+- Ciclo de 7 a 14 s, com o movimento em até um terço dele. Gravar quadros da volta inteira e da emenda (terceiro argumento do `conferir.mjs`).
+- Passou de 5 s ao lado de conteúdo: precisa poder parar (WCAG 2.2.2). Toque no enfeite para e retoma, com aviso escrito.
+- Parar sozinho quando sai da tela.
+- Peça pendurada gira pelo ponto em que está presa, atrasa em relação à vizinha (cerca de 0,1 s) e perde força até parar.
+- Nome e ano ficam sempre visíveis; só a figura se move.
+- Nos exemplos, usar peças cujo ano confere com a frase.
